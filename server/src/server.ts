@@ -7,6 +7,7 @@ import { sessionMiddleware } from "./config/session.js";
 import authRoutes from "./routes/auth.routes.js";
 import trackerRoutes from "./routes/tracker.routes.js";
 import dailyEntryRoutes from "./routes/daily-entry.routes.js";
+import statsRoutes from "./routes/stats.routes.js";
 
 import passport from "./config/passport.js";
 
@@ -30,6 +31,7 @@ app.use(passport.initialize());
 app.use("/api/auth", authRoutes);
 app.use("/api/trackers", trackerRoutes);
 app.use("/api/entries", dailyEntryRoutes);
+app.use("/api/stats", statsRoutes);
 
 // Health check
 app.get("/api/health", (_req, res) => {
