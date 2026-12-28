@@ -5,6 +5,9 @@ import { env } from "./config/env.js";
 import { connectDB } from "./config/db.js";
 import { sessionMiddleware } from "./config/session.js";
 import authRoutes from "./routes/auth.routes.js";
+import trackerRoutes from "./routes/tracker.routes.js";
+import dailyEntryRoutes from "./routes/daily-entry.routes.js";
+
 import passport from "./config/passport.js";
 
 
@@ -25,6 +28,8 @@ app.use(passport.initialize());
 
 // API routes
 app.use("/api/auth", authRoutes);
+app.use("/api/trackers", trackerRoutes);
+app.use("/api/entries", dailyEntryRoutes);
 
 // Health check
 app.get("/api/health", (_req, res) => {
