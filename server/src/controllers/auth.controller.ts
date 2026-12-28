@@ -10,6 +10,8 @@ import {
   registerUser,
   loginUser,
 } from "../services/auth.service.js";
+import { env } from "../config/env.js";
+import User from "../models/user.model.js";
 
 // Register
 export const register = async (
@@ -118,6 +120,73 @@ export const login = async (
     }
 
     console.error("Login error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};
+
+// Logout
+export const logout = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  req.session.destroy((error) => {
+    if (error) {
+      console.error("Logout error:", error);
+
+      res.status(500).json({
+        success: false,
+        message: "Could not log out",
+      });
+      return;
+    }
+
+    res.clearCookie("streakbase.sid", {
+      httpOnly: true,
+      secure: env.NODE_ENV === "production",
+      sameSite: "lax",
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Logged out successfully",
+    });
+  });
+};
+
+
+// Get current authenticated user
+export const getCurrentUser = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const user = await User.findById(req.session.userId);
+
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        message: "User not found or session expired",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        user: {
+          id: user._id.toString(),
+          name: user.name,
+          email: user.email,
+          isEmailVerified: user.isEmailVerified,
+        },
+      },
+    });
+  } catch (error) {
+    console.error("Get current user error:", error);
 
     res.status(500).json({
       success: false,
