@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-
 import DailyEntry from "../models/daily-entry.model.js";
 import Tracker from "../models/tracker.model.js";
 import type { UpsertDailyEntryInput } from "../validators/daily-entry.validator.js";
@@ -9,13 +8,14 @@ export const upsertDailyEntry = async (
   trackerId: string,
   input: UpsertDailyEntryInput,
 ) => {
-  const trackerExists = await Tracker.exists({
+  const tracker = await Tracker.findOne({
     _id: trackerId,
     userId,
+    isActive: true,
   });
 
-  if (!trackerExists) {
-    throw new Error("Tracker not found");
+  if (!tracker) {
+    throw new Error("Active tracker not found");
   }
 
   return DailyEntry.findOneAndUpdate(

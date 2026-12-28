@@ -1,7 +1,11 @@
 import type { Request, Response } from "express";
-import mongoose from "mongoose";
+import { ZodError } from "zod";
 
 import { getContributionStats } from "../services/stats.service.js";
+import {
+  statsParamsSchema,
+  statsQuerySchema,
+} from "../validators/stats.validator.js";
 
 export const getStats = async (
   req: Request,
@@ -18,36 +22,8 @@ export const getStats = async (
       return;
     }
 
-    const { trackerId } = req.params;
-    const yearQuery = req.query.year;
-
-    if (
-      typeof trackerId !== "string" ||
-      !mongoose.isValidObjectId(trackerId)
-    ) {
-      res.status(400).json({
-        success: false,
-        message: "Invalid tracker ID",
-      });
-      return;
-    }
-
-    const year =
-      yearQuery === undefined
-        ? new Date().getFullYear()
-        : Number(yearQuery);
-
-    if (
-      !Number.isInteger(year) ||
-      year < 2000 ||
-      year > 2100
-    ) {
-      res.status(400).json({
-        success: false,
-        message: "Invalid year",
-      });
-      return;
-    }
+    const { trackerId } = statsParamsSchema.parse(req.params);
+    const { year } = statsQuerySchema.parse(req.query);
 
     const stats = await getContributionStats(
       userId,
@@ -60,6 +36,15 @@ export const getStats = async (
       data: stats,
     });
   } catch (error) {
+    if (error instanceof ZodError) {
+      res.status(400).json({
+        success: false,
+        message: "Validation failed",
+        errors: error.issues,
+      });
+      return;
+    }
+
     if (error instanceof Error && error.message === "Tracker not found") {
       res.status(404).json({
         success: false,
@@ -67,6 +52,8 @@ export const getStats = async (
       });
       return;
     }
+
+    console.error("Get stats error:", error);
 
     res.status(500).json({
       success: false,

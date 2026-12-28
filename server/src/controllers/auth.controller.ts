@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { ZodError } from "zod";
+import type { Profile } from "passport-google-oauth20";
 
 import {
   registerSchema,
@@ -9,12 +10,29 @@ import {
 import {
   registerUser,
   loginUser,
+  authenticateGoogleUser,
 } from "../services/auth.service.js";
+
 import { env } from "../config/env.js";
 import User from "../models/user.model.js";
-import type { Profile } from "passport-google-oauth20";
-import { authenticateGoogleUser } from "../services/auth.service.js";
 
+const regenerateSession = async (req: Request): Promise<void> => {
+  await new Promise<void>((resolve, reject) => {
+    req.session.regenerate((error) => {
+      if (error) reject(error);
+      else resolve();
+    });
+  });
+};
+
+const saveSession = async (req: Request): Promise<void> => {
+  await new Promise<void>((resolve, reject) => {
+    req.session.save((error) => {
+      if (error) reject(error);
+      else resolve();
+    });
+  });
+};
 
 // Register
 export const register = async (
@@ -23,8 +41,13 @@ export const register = async (
 ): Promise<void> => {
   try {
     const validatedData = registerSchema.parse(req.body);
-
     const user = await registerUser(validatedData);
+
+    await regenerateSession(req);
+
+    req.session.userId = user.id;
+
+    await saveSession(req);
 
     res.status(201).json({
       success: true,
@@ -71,27 +94,13 @@ export const login = async (
 ): Promise<void> => {
   try {
     const validatedData = loginSchema.parse(req.body);
-
     const user = await loginUser(validatedData);
 
-    // Regenerate session to prevent session fixation.
-    await new Promise<void>((resolve, reject) => {
-      req.session.regenerate((error) => {
-        if (error) reject(error);
-        else resolve();
-      });
-    });
+    await regenerateSession(req);
 
-    // Store authenticated user ID.
     req.session.userId = user.id;
 
-    // Save session before responding.
-    await new Promise<void>((resolve, reject) => {
-      req.session.save((error) => {
-        if (error) reject(error);
-        else resolve();
-      });
-    });
+    await saveSession(req);
 
     res.status(200).json({
       success: true,
@@ -160,7 +169,6 @@ export const logout = async (
   });
 };
 
-
 // Get current authenticated user
 export const getCurrentUser = async (
   req: Request,
@@ -213,23 +221,11 @@ export const googleCallback = async (
 
     const user = await authenticateGoogleUser(profile);
 
-    // Regenerate session to prevent session fixation.
-    await new Promise<void>((resolve, reject) => {
-      req.session.regenerate((error) => {
-        if (error) reject(error);
-        else resolve();
-      });
-    });
+    await regenerateSession(req);
 
     req.session.userId = user.id;
 
-    // Save session before redirecting.
-    await new Promise<void>((resolve, reject) => {
-      req.session.save((error) => {
-        if (error) reject(error);
-        else resolve();
-      });
-    });
+    await saveSession(req);
 
     res.redirect(`${env.CLIENT_URL}/dashboard?auth=google_success`);
   } catch (error) {

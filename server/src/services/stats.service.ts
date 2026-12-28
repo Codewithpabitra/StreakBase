@@ -1,7 +1,8 @@
 import mongoose from "mongoose";
-
 import DailyEntry from "../models/daily-entry.model.js";
 import Tracker from "../models/tracker.model.js";
+
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 export const getContributionStats = async (
   userId: string,
@@ -17,34 +18,43 @@ export const getContributionStats = async (
     throw new Error("Tracker not found");
   }
 
+  const userObjectId = new mongoose.Types.ObjectId(userId);
+  const trackerObjectId = new mongoose.Types.ObjectId(trackerId);
+
   const entries = await DailyEntry.find({
-    userId: new mongoose.Types.ObjectId(userId),
-    trackerId: new mongoose.Types.ObjectId(trackerId),
+    userId: userObjectId,
+    trackerId: trackerObjectId,
     date: {
-      $gte: `${year}-01-01`,
-      $lte: `${year}-12-31`,
+      $gte: `${year - 1}-12-31`,
+      $lte: `${year + 1}-01-01`,
     },
     completed: true,
   }).sort({ date: 1 });
 
-  const contributions = entries.map((entry) => ({
+  const yearEntries = entries.filter(
+    (entry) => entry.date.startsWith(`${year}-`),
+  );
+
+  const contributions = yearEntries.map((entry) => ({
     date: entry.date,
     count: 1,
     level: 4,
   }));
 
-  const dates = new Set(entries.map((entry) => entry.date));
+  const allDates = new Set(entries.map((entry) => entry.date));
 
   let longestStreak = 0;
   let streak = 0;
-  let previousDate: Date | null = null;
+  let previousDate: number | null = null;
 
   for (const entry of entries) {
-    const currentDate = new Date(`${entry.date}T00:00:00Z`);
+    const currentDate = new Date(
+      `${entry.date}T00:00:00Z`,
+    ).getTime();
 
     if (
-      previousDate &&
-      currentDate.getTime() - previousDate.getTime() === 86400000
+      previousDate !== null &&
+      currentDate - previousDate === DAY_IN_MS
     ) {
       streak++;
     } else {
@@ -56,19 +66,25 @@ export const getContributionStats = async (
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const yesterday = new Date(Date.now() - 86400000)
+  const yesterday = new Date(Date.now() - DAY_IN_MS)
     .toISOString()
     .slice(0, 10);
 
   let currentStreak = 0;
 
-  if (dates.has(today) || dates.has(yesterday)) {
-    currentStreak = streak;
+  if (allDates.has(today) || allDates.has(yesterday)) {
+    const startingDate = allDates.has(today) ? today : yesterday;
+    let cursor = new Date(`${startingDate}T00:00:00Z`).getTime();
+
+    while (allDates.has(new Date(cursor).toISOString().slice(0, 10))) {
+      currentStreak++;
+      cursor -= DAY_IN_MS;
+    }
   }
 
   return {
     year,
-    totalContributions: entries.length,
+    totalContributions: yearEntries.length,
     currentStreak,
     longestStreak,
     contributions,
