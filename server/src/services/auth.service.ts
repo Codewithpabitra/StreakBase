@@ -1,8 +1,11 @@
 import User from "../models/user.model.js";
-import { hashPassword } from "../utils/password.js";
-import type { RegisterInput } from "../validators/auth.validator.js";
+import { hashPassword, comparePassword } from "../utils/password.js";
+import type {
+  RegisterInput,
+  LoginInput,
+} from "../validators/auth.validator.js";
 
-interface RegisterResult {
+interface AuthUser {
   id: string;
   name: string;
   email: string;
@@ -11,7 +14,7 @@ interface RegisterResult {
 
 export const registerUser = async (
   input: RegisterInput,
-): Promise<RegisterResult> => {
+): Promise<AuthUser> => {
   const existingUser = await User.findOne({
     email: input.email,
   });
@@ -27,6 +30,34 @@ export const registerUser = async (
     email: input.email,
     passwordHash,
   });
+
+  return {
+    id: user._id.toString(),
+    name: user.name,
+    email: user.email,
+    isEmailVerified: user.isEmailVerified,
+  };
+};
+
+export const loginUser = async (
+  input: LoginInput,
+): Promise<AuthUser> => {
+  const user = await User.findOne({
+    email: input.email,
+  }).select("+passwordHash");
+
+  if (!user || !user.passwordHash) {
+    throw new Error("Invalid email or password");
+  }
+
+  const isPasswordValid = await comparePassword(
+    input.password,
+    user.passwordHash,
+  );
+
+  if (!isPasswordValid) {
+    throw new Error("Invalid email or password");
+  }
 
   return {
     id: user._id.toString(),
