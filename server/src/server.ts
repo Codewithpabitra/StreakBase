@@ -5,6 +5,8 @@ import { env } from "./config/env.js";
 import { connectDB } from "./config/db.js";
 import { sessionMiddleware } from "./config/session.js";
 import authRoutes from "./routes/auth.routes.js";
+import passport from "./config/passport.js";
+
 
 const app = express();
 
@@ -18,6 +20,8 @@ app.use(
 
 app.use(express.json());
 app.use(sessionMiddleware);
+app.use(sessionMiddleware);
+app.use(passport.initialize());
 
 // API routes
 app.use("/api/auth", authRoutes);

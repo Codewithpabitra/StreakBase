@@ -12,6 +12,9 @@ import {
 } from "../services/auth.service.js";
 import { env } from "../config/env.js";
 import User from "../models/user.model.js";
+import type { Profile } from "passport-google-oauth20";
+import { authenticateGoogleUser } from "../services/auth.service.js";
+
 
 // Register
 export const register = async (
@@ -192,5 +195,46 @@ export const getCurrentUser = async (
       success: false,
       message: "Internal server error",
     });
+  }
+};
+
+// Google OAuth callback
+export const googleCallback = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const profile = req.user as Profile | undefined;
+
+    if (!profile) {
+      res.redirect(`${env.CLIENT_URL}/login?error=google_auth_failed`);
+      return;
+    }
+
+    const user = await authenticateGoogleUser(profile);
+
+    // Regenerate session to prevent session fixation.
+    await new Promise<void>((resolve, reject) => {
+      req.session.regenerate((error) => {
+        if (error) reject(error);
+        else resolve();
+      });
+    });
+
+    req.session.userId = user.id;
+
+    // Save session before redirecting.
+    await new Promise<void>((resolve, reject) => {
+      req.session.save((error) => {
+        if (error) reject(error);
+        else resolve();
+      });
+    });
+
+    res.redirect(`${env.CLIENT_URL}/dashboard?auth=google_success`);
+  } catch (error) {
+    console.error("Google authentication error:", error);
+
+    res.redirect(`${env.CLIENT_URL}/login?error=google_auth_failed`);
   }
 };
