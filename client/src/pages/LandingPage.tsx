@@ -126,9 +126,9 @@ const LandingPage = () => {
   const closeMenu = () => setMenuOpen(false);
 
   return (
-    <main className="min-h-screen overflow-hidden bg-white text-[#171717]">
+    <main className="min-h-screen bg-white pt-[76px] text-[#171717]">
       {/* NAVBAR */}
-      <header className="sticky top-0 z-50 border-b border-zinc-100 bg-white/90 backdrop-blur-xl">
+      <header className="fixed left-0 right-0 top-0 z-50 w-full border-b border-zinc-100 bg-white/90 backdrop-blur-xl">
         <nav className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-5 lg:px-8">
           <Link
             to="/"
@@ -138,7 +138,7 @@ const LandingPage = () => {
             <img
               src="/images/logo.png"
               alt="StreakBase"
-              className="h-9 w-9 object-contain"
+              className="h-9 w-9 object-contain rounded-lg"
             />
             <span className="text-xl font-bold tracking-tight">
               StreakBase
@@ -166,7 +166,7 @@ const LandingPage = () => {
             </Link>
             <Link
               to="/register"
-              className="inline-flex items-center gap-2 rounded-full  px-5 py-3 text-sm font-semibold text-white transition bg-blue-600"
+              className="inline-flex items-center gap-1 rounded-xl px-4 py-3 text-sm font-semibold text-white  bg-linear-to-b from-blue-400 via-blue-500 to-blue-600"
             >
               Get started
               <ArrowUpRight size={16} />
@@ -192,7 +192,7 @@ const LandingPage = () => {
               <Link
                 to="/register"
                 onClick={closeMenu}
-                className="rounded-full bg-[#111827] px-5 py-3 text-center text-white"
+                className="inline-flex items-center gap-1 rounded-xl  px-4 py-3 text-sm font-semibold text-white  bg-linear-to-b from-blue-400 via-blue-500 to-blue-600 justify-center"
               >
                 Get started free
               </Link>
@@ -202,83 +202,82 @@ const LandingPage = () => {
       </header>
 
       {/* HERO */}
-      <section className="relative px-5 pb-20 pt-20 sm:pt-28 lg:pb-28 lg:pt-32">
-        <div className="pointer-events-none absolute left-1/2 top-10 -z-0 h-[420px] w-[700px] -translate-x-1/2 rounded-full bg-blue-100/60 blur-[120px]" />
+      <section className="isolate overflow-hidden px-5 pb-20 pt-18 sm:pt-20 lg:pb-28">
+        {/* Full-visibility background image */}
+  <div
+    className="pointer-events-none absolute inset-0 -z-10 bg-[url('/images/hero-window.jpeg')] bg-cover bg-center bg-no-repeat opacity-90"
+  />
 
-        <div className="relative mx-auto max-w-5xl text-center">
-          <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-700">
-            <Sparkles size={14} />
-            Your progress deserves to be visible.
-          </div>
+  {/* Soft gradient for text readability */}
+  <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-white/15 via-transparent to-white/70" />
 
-          <h1 className="mx-auto max-w-4xl text-5xl font-bold leading-[1.08] tracking-[-0.055em] sm:text-6xl lg:text-[76px]">
-            Turn your daily
-            <br />
-            <span className="text-blue-600">effort into progress.</span>
-          </h1>
+  {/* Blue ambient glow */}
+  <div className="pointer-events-none absolute left-1/2 top-10 -z-10 h-[450px] w-[900px] -translate-x-1/2 rounded-full bg-blue-100/20 blur-[120px]" />
 
-          <p className="mx-auto mt-7 max-w-2xl text-base leading-8 text-zinc-500 sm:text-lg">
-            Build better habits, stay consistent, and visualize every
-            small win. One day at a time, one streak at a time.
-          </p>
+  <div className="relative mx-auto max-w-5xl text-center">
 
-          <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              to="/register"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#111827] px-7 py-4 text-sm font-semibold text-white shadow-lg shadow-zinc-900/10 transition hover:-translate-y-0.5 hover:bg-blue-600"
-            >
-              Start building consistency
-              <ArrowRight size={17} />
-            </Link>
+    <h1 className="mx-auto max-w-4xl text-4xl font-bold leading-[1.08] tracking-[-0.055em] text-zinc-950 sm:text-6xl lg:text-[76px]">
+      Turn your{" "}
+      <img
+        src="/images/logo.png"
+        alt="StreakBase"
+        className="inline h-9 w-9 rotate-15 rounded-lg object-contain sm:h-13 sm:w-13"
+      />{" "}
+      daily
+      <br />
+      effort into progress.
+    </h1>
 
-            <a
-              href="#how-it-works"
-              className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-7 py-4 text-sm font-semibold text-zinc-700 transition hover:border-zinc-400"
-            >
-              Explore how it works
-              <ChevronRight size={16} />
-            </a>
-          </div>
+    <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-zinc-700 sm:mt-7 sm:text-lg sm:leading-8">
+      Build better habits, stay consistent, and visualize every
+      small win. One day at a time, one streak at a time.
+    </p>
 
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-zinc-400">
-            <span className="flex items-center gap-1.5">
-              <Check size={14} className="text-emerald-500" />
-              Free to get started
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Check size={14} className="text-emerald-500" />
-              Track your own goals
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Check size={14} className="text-emerald-500" />
-              Visualize your journey
-            </span>
-          </div>
-        </div>
+    <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+      <Link
+        to="/register"
+        className="inline-flex items-center gap-1 rounded-xl bg-linear-to-b from-blue-400 via-blue-500 to-blue-600 px-4 py-3 text-xs font-semibold text-white shadow-lg shadow-blue-500/20 transition hover:-translate-y-0.5 sm:text-sm"
+      >
+        Start building consistency
+        <ArrowRight size={16} />
+      </Link>
+
+      <a
+        href="#how-it-works"
+        className="inline-flex items-center gap-1 rounded-xl border border-white/70 bg-white/70 px-4 py-3 text-xs font-semibold text-zinc-900 shadow-sm backdrop-blur-md transition hover:bg-white sm:text-sm"
+      >
+        Explore how it works
+        <ChevronRight size={16} />
+      </a>
+    </div>
+
+    <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-zinc-700">
+      <span className="flex items-center gap-1.5">
+        <Check size={14} className="text-emerald-600" />
+        Free to get started
+      </span>
+      <span className="flex items-center gap-1.5">
+        <Check size={14} className="text-emerald-600" />
+        Track your own goals
+      </span>
+      <span className="flex items-center gap-1.5">
+        <Check size={14} className="text-emerald-600" />
+        Visualize your journey
+      </span>
+    </div>
+
+  </div>
 
         {/* DASHBOARD PREVIEW */}
-        <div className="relative mx-auto mt-20 max-w-6xl">
-          <div className="absolute -inset-5 -z-10 rounded-[32px] bg-blue-100/70 blur-2xl" />
-
-          <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl shadow-zinc-900/10">
-            <div className="flex h-12 items-center justify-between border-b border-zinc-100 px-5">
-              <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
-                <span className="h-2.5 w-2.5 rounded-full bg-yellow-400" />
-                <span className="h-2.5 w-2.5 rounded-full bg-green-400" />
-              </div>
-              <span className="text-xs font-medium text-zinc-400">
-                streakbase.app/dashboard
-              </span>
-              <div className="w-10" />
-            </div>
-
+        <div className="relative mx-auto mt-10 max-w-6xl">
+            <div className="mt-15  overflow-hidden rounded-3xl border border-zinc-200 bg-white p-3 shadow-xl shadow-zinc-900/5">
             <img
               src="/images/dashboard.png"
-              alt="StreakBase dashboard showing trackers and progress"
-              className="block h-auto w-full"
+              alt="StreakBase workspace"
+              className="w-full rounded-2xl"
             />
           </div>
+       
 
           <div className="absolute -bottom-9 -right-3 hidden w-[34%] overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl shadow-zinc-900/15 sm:block lg:-right-8">
             <img
@@ -465,7 +464,7 @@ const LandingPage = () => {
                     <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/20">
                       <Icon size={21} />
                     </div>
-                    <span className="text-4xl font-bold tracking-tight text-zinc-200">
+                    <span className="text-4xl font-bold tracking-tight text-zinc-300">
                       {step.number}
                     </span>
                   </div>
@@ -478,7 +477,7 @@ const LandingPage = () => {
             })}
           </div>
 
-          <div className="mt-20 overflow-hidden rounded-3xl border border-zinc-200 bg-white p-3 shadow-xl shadow-zinc-900/5 sm:p-5">
+          <div className="mt-20 overflow-hidden rounded-3xl border border-zinc-200 bg-white p-3 shadow-xl shadow-zinc-900/5">
             <img
               src="/images/dashboard.png"
               alt="StreakBase workspace"
@@ -580,7 +579,7 @@ const LandingPage = () => {
 
             <button
               onClick={copyShareText}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#111827] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-blue-600"
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#111827] px-5 py-3.5 text-sm font-semibold text-white hover:bg-[#111827]/90"
             >
               {copied ? <Check size={17} /> : <Zap size={17} />}
               {copied ? "Copied to clipboard!" : "Copy post text"}
@@ -616,7 +615,7 @@ const LandingPage = () => {
 
             <Link
               to="/register"
-              className="mt-9 inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-sm font-bold text-[#111827] transition hover:-translate-y-0.5 hover:bg-blue-100"
+              className="inline-flex items-center gap-1 rounded-xl  px-4 py-3 text-sm font-semibold text-black bg-white mt-8"
             >
               Start your journey
               <ArrowRight size={17} />
@@ -638,7 +637,7 @@ const LandingPage = () => {
                 <img
                   src="/images/logo.png"
                   alt="StreakBase"
-                  className="h-9 w-9 object-contain"
+                  className="h-9 w-9 object-contain rounded-lg"
                 />
                 <span className="text-xl font-bold tracking-tight">
                   StreakBase

@@ -39,7 +39,7 @@ const DashboardPage = () => {
       <header className="border-b border-zinc-800">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
           <div className="flex items-center gap-2">
-            <Activity className="text-sky-400" size={22} />
+            <img className="h-8 w-8 rounded-lg" src="/images/logo.png" />
             <span className="text-lg font-bold tracking-tight">
               StreakBase
             </span>
