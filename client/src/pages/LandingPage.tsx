@@ -20,7 +20,7 @@ import {
   Zap,
 } from "lucide-react";
 import {
-  FaGithub,
+  // FaGithub,
   FaInstagram,
   FaLinkedin,
 } from "react-icons/fa6";

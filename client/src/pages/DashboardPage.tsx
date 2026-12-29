@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { LogOut, Plus, Activity } from "lucide-react";
+import { LogOut, Plus } from "lucide-react";
 
 import { useAuth } from "../hooks/use-auth";
 import { useTrackers } from "../hooks/use-trackers";
