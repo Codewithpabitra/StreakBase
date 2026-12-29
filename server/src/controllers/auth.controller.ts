@@ -159,7 +159,7 @@ export const logout = async (
     res.clearCookie("streakbase.sid", {
       httpOnly: true,
       secure: env.NODE_ENV === "production",
-      sameSite: "lax",
+      sameSite: env.NODE_ENV === "production" ? "none" : "lax",
     });
 
     res.status(200).json({
