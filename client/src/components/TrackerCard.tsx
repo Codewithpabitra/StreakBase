@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   Trash2,
@@ -25,11 +24,7 @@ const colorClasses: Record<TrackerColor, string> = {
 };
 
 const TrackerCard = ({ tracker }: TrackerCardProps) => {
-  const {
-    updateTracker,
-    deleteTracker,
-  } = useTrackers();
-
+  const { updateTracker, deleteTracker } = useTrackers();
   const { showToast } = useToast();
 
   const [isDeleting, setIsDeleting] = useState(false);
@@ -78,23 +73,25 @@ const TrackerCard = ({ tracker }: TrackerCardProps) => {
 
   return (
     <>
-      <div className="group rounded-xl border border-zinc-800 bg-[#111113] p-5 transition hover:border-zinc-700">
+      <article className="group flex min-h-47.5 flex-col rounded-xl border border-zinc-800/80 bg-[#111113] p-5 transition-all duration-200 hover:border-zinc-700 hover:bg-[#141416]">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 items-start gap-3">
             <div
-              className={`h-3 w-3 shrink-0 rounded-full ${colorClasses[tracker.color]}`}
+              className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${colorClasses[tracker.color]} ${
+                tracker.isActive ? "shadow-[0_0_10px_currentColor]" : "opacity-40"
+              }`}
             />
 
             <div className="min-w-0">
-              <h3 className="truncate font-semibold text-zinc-100">
+              <h3 className="truncate font-semibold tracking-tight text-zinc-100">
                 {tracker.name}
               </h3>
 
               <span
-                className={`mt-1 inline-block text-xs ${
+                className={`mt-1.5 inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${
                   tracker.isActive
-                    ? "text-sky-400"
-                    : "text-zinc-500"
+                    ? "border-sky-500/20 bg-sky-500/10 text-sky-400"
+                    : "border-zinc-700/70 bg-zinc-800/50 text-zinc-500"
                 }`}
               >
                 {tracker.isActive ? "Active" : "Paused"}
@@ -106,48 +103,53 @@ const TrackerCard = ({ tracker }: TrackerCardProps) => {
             type="button"
             onClick={() => setIsEditOpen(true)}
             title="Edit tracker"
-            className="rounded-lg p-2 text-zinc-500 transition hover:bg-zinc-800 hover:text-white"
+            aria-label={`Edit ${tracker.name}`}
+            className="shrink-0 rounded-lg border border-transparent p-2 text-zinc-500 transition hover:border-zinc-700 hover:bg-zinc-800/70 hover:text-zinc-100"
           >
-            <Pencil size={16} />
+            <Pencil size={15} />
           </button>
         </div>
 
-        {tracker.description && (
-          <p className="mt-4 line-clamp-2 text-sm text-zinc-500">
-            {tracker.description}
-          </p>
-        )}
+        <div className="mt-4 flex-1">
+          {tracker.description ? (
+            <p className="line-clamp-2 text-sm leading-relaxed text-zinc-500">
+              {tracker.description}
+            </p>
+          ) : (
+            <p className="text-sm text-zinc-700">No description added.</p>
+          )}
+        </div>
 
-        <div className="mt-5 flex items-center justify-between border-t border-zinc-800 pt-4">
+        <div className="mt-5 flex items-center justify-between border-t border-zinc-800/80 pt-4">
           <button
             type="button"
             onClick={handleToggle}
             disabled={isToggling || isDeleting}
-            className="inline-flex items-center gap-2 text-xs text-zinc-400 transition hover:text-sky-400 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-md text-xs font-medium text-zinc-400 transition hover:text-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isToggling ? (
-              <Loader2 size={15} className="animate-spin" />
+              <Loader2 size={14} className="animate-spin" />
             ) : (
-              <Power size={15} />
+              <Power size={14} />
             )}
-            {tracker.isActive ? "Pause" : "Activate"}
+            {tracker.isActive ? "Pause tracker" : "Activate tracker"}
           </button>
 
           <button
             type="button"
             onClick={handleDelete}
             disabled={isDeleting || isToggling}
-            className="inline-flex items-center gap-2 text-xs text-zinc-500 transition hover:text-red-400 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-md text-xs font-medium text-zinc-500 transition hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isDeleting ? (
-              <Loader2 size={15} className="animate-spin" />
+              <Loader2 size={14} className="animate-spin" />
             ) : (
-              <Trash2 size={15} />
+              <Trash2 size={14} />
             )}
             Delete
           </button>
         </div>
-      </div>
+      </article>
 
       <EditTracker
         tracker={tracker}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Activity } from "lucide-react";
+
 import type { Tracker } from "../types/tracker.types";
 import TrackerActivity from "./TrackerActivity";
 
@@ -22,51 +23,94 @@ const TrackerWorkspace = ({ trackers }: TrackerWorkspaceProps) => {
 
   if (!trackers.length) {
     return (
-      <div className="rounded-xl border border-dashed border-zinc-700 p-10 text-center">
-        <Activity className="mx-auto text-zinc-500" size={28} />
-        <h3 className="mt-4 font-medium text-zinc-200">No active trackers</h3>
-        <p className="mt-2 text-sm text-zinc-500">
-          Create or activate a tracker to start tracking progress.
+      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-800 bg-[#111113]/50 px-6 py-14 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900">
+          <Activity size={22} className="text-zinc-500" />
+        </div>
+
+        <h3 className="mt-4 font-semibold text-zinc-200">
+          No active trackers
+        </h3>
+
+        <p className="mt-2 max-w-sm text-sm leading-relaxed text-zinc-500">
+          Activate an existing tracker or create a new one to start building
+          your consistency.
         </p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap gap-2">
-        {trackers.map((tracker) => (
-          <button
-            key={tracker._id}
-            onClick={() => setSelectedTrackerId(tracker._id)}
-            className={`rounded-lg border px-4 py-2 text-sm transition ${
-              selectedTrackerId === tracker._id
-                ? "border-sky-500 bg-sky-500/10 text-sky-400"
-                : "border-zinc-800 text-zinc-400 hover:border-zinc-600"
-            }`}
-          >
-            {tracker.name}
-          </button>
-        ))}
+    <section className="overflow-hidden rounded-xl border border-zinc-800/80 bg-[#111113]">
+      <div className="border-b border-zinc-800/80 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Activity size={16} className="text-sky-400" />
+              <h3 className="font-semibold tracking-tight text-zinc-100">
+                Activity overview
+              </h3>
+            </div>
+
+            <p className="mt-1 text-xs text-zinc-500">
+              Your daily progress, one day at a time.
+            </p>
+          </div>
+
+          <span className="rounded-md border border-zinc-800 bg-zinc-900/70 px-2.5 py-1 text-xs text-zinc-500">
+            {trackers.length} {trackers.length === 1 ? "tracker" : "trackers"}
+          </span>
+        </div>
+
+        <div className="mt-5 flex flex-wrap gap-2">
+          {trackers.map((tracker) => {
+            const isSelected = selectedTrackerId === tracker._id;
+
+            return (
+              <button
+                key={tracker._id}
+                type="button"
+                onClick={() => setSelectedTrackerId(tracker._id)}
+                aria-pressed={isSelected}
+                className={`rounded-lg border px-3.5 py-2 text-sm font-medium transition-all duration-200 ${
+                  isSelected
+                    ? "border-sky-500/40 bg-sky-500/10 text-sky-400"
+                    : "border-zinc-800 bg-transparent text-zinc-500 hover:border-zinc-700 hover:bg-zinc-900 hover:text-zinc-300"
+                }`}
+              >
+                {tracker.name}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {selectedTracker && (
-        <>
-          <div>
-            <h2 className="text-xl font-semibold text-zinc-100">
-              {selectedTracker.name}
-            </h2>
-            {selectedTracker.description && (
+        <div className="p-4 sm:p-5">
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h4 className="truncate text-lg font-semibold tracking-tight text-zinc-100">
+                {selectedTracker.name}
+              </h4>
+
               <p className="mt-1 text-sm text-zinc-500">
-                {selectedTracker.description}
+                {selectedTracker.description ||
+                  "Your consistency journey for this tracker."}
               </p>
-            )}
+            </div>
+
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-sky-500/20 bg-sky-500/5 px-2.5 py-1 text-xs text-sky-400">
+              <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+              Active
+            </span>
           </div>
 
-          <TrackerActivity trackerId={selectedTracker._id} />
-        </>
+          <div className="rounded-lg border border-zinc-800/70 bg-[#0d0d0f] p-3 sm:p-4">
+            <TrackerActivity trackerId={selectedTracker._id} />
+          </div>
+        </div>
       )}
-    </div>
+    </section>
   );
 };
 
