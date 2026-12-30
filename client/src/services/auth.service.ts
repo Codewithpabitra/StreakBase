@@ -1,4 +1,3 @@
-
 import api from "../lib/api";
 
 import type {
@@ -37,6 +36,14 @@ export const getCurrentUser = async (): Promise<AuthResponse> => {
 
 export const logoutUser = async (): Promise<void> => {
   await api.post("/auth/logout");
+};
+
+export const deleteAccountUser = async (
+  confirmationText: string,
+): Promise<void> => {
+  await api.post("/auth/delete-account", {
+    confirmationText,
+  });
 };
 
 export const getGoogleAuthUrl = (): string =>

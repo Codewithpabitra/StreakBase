@@ -11,6 +11,7 @@ import {
   loginUser,
   logoutUser,
   registerUser,
+  deleteAccountUser,
 } from "../services/auth.service";
 
 import type {
@@ -66,6 +67,14 @@ export const useAuth = () => {
     },
   });
 
+  const deleteAccountMutation = useMutation({
+    mutationFn: deleteAccountUser,
+    onSuccess: () => {
+      queryClient.clear();
+      queryClient.setQueryData(AUTH_KEY, null);
+    },
+  });
+
   return {
     user: userQuery.data ?? null,
     isLoading: userQuery.isLoading,
@@ -74,8 +83,10 @@ export const useAuth = () => {
     login: loginMutation.mutateAsync,
     register: registerMutation.mutateAsync,
     logout: logoutMutation.mutateAsync,
+    deleteAccount: deleteAccountMutation.mutateAsync,
 
     isLoggingIn: loginMutation.isPending,
     isRegistering: registerMutation.isPending,
+    isDeletingAccount: deleteAccountMutation.isPending,
   };
 };

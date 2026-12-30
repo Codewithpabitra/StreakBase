@@ -11,6 +11,7 @@ import {
   registerUser,
   loginUser,
   authenticateGoogleUser,
+  deleteUserAccount,
 } from "../services/auth.service.js";
 
 import { env } from "../config/env.js";
@@ -167,6 +168,74 @@ export const logout = async (
       message: "Logged out successfully",
     });
   });
+};
+
+// Delete account permanently
+export const deleteAccount = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const { confirmationText } = req.body;
+
+    if (confirmationText !== "delete-account") {
+      res.status(400).json({
+        success: false,
+        message: 'Please type "delete-account" to confirm account deletion',
+      });
+      return;
+    }
+
+    const userId = req.session.userId;
+
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+      return;
+    }
+
+    const deleted = await deleteUserAccount(userId);
+
+    if (!deleted) {
+      res.status(404).json({
+        success: false,
+        message: "User account not found",
+      });
+      return;
+    }
+
+    req.session.destroy((error) => {
+      if (error) {
+        console.error("Session destruction error after account deletion:", error);
+
+        res.status(500).json({
+          success: false,
+          message: "Account deleted, but session cleanup failed",
+        });
+        return;
+      }
+
+      res.clearCookie("streakbase.sid", {
+        httpOnly: true,
+        secure: env.NODE_ENV === "production",
+        sameSite: env.NODE_ENV === "production" ? "none" : "lax",
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "Account and associated data deleted successfully",
+      });
+    });
+  } catch (error) {
+    console.error("Account deletion error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Could not delete account",
+    });
+  }
 };
 
 // Get current authenticated user

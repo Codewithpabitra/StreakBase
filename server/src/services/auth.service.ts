@@ -1,9 +1,15 @@
 import User from "../models/user.model.js";
+import Tracker from "../models/tracker.model.js";
+import DailyEntry from "../models/daily-entry.model.js";
+import DailyTask from "../models/daily-task.model.js";
+
 import { hashPassword, comparePassword } from "../utils/password.js";
+
 import type {
   RegisterInput,
   LoginInput,
 } from "../validators/auth.validator.js";
+
 import type { Profile } from "passport-google-oauth20";
 
 interface AuthUser {
@@ -81,7 +87,6 @@ export const authenticateGoogleUser = async (
     throw new Error("Google email is missing or not verified");
   }
 
-  // Check whether this Google account already exists.
   let user = await User.findOne({ googleId: profile.id });
 
   if (user) {
@@ -93,7 +98,6 @@ export const authenticateGoogleUser = async (
     };
   }
 
-  // Check whether an account already exists with this email.
   user = await User.findOne({ email }).select("+passwordHash");
 
   if (user) {
@@ -101,7 +105,6 @@ export const authenticateGoogleUser = async (
       throw new Error("This email is linked to another Google account");
     }
 
-    // Link the verified Google identity to the existing account.
     user.googleId = profile.id;
     user.isEmailVerified = true;
 
@@ -115,7 +118,6 @@ export const authenticateGoogleUser = async (
     };
   }
 
-  // Create a new account.
   const name =
     profile.displayName || email.split("@")[0] || "StreakBase User";
 
@@ -132,4 +134,24 @@ export const authenticateGoogleUser = async (
     email: user.email,
     isEmailVerified: user.isEmailVerified,
   };
+};
+
+// Permanently delete a user's account and associated data.
+export const deleteUserAccount = async (
+  userId: string,
+): Promise<boolean> => {
+  const user = await User.findById(userId);
+
+  if (!user) {
+    return false;
+  }
+
+  // Delete historical data before deleting the user.
+  await Tracker.deleteMany({ userId });
+  await DailyEntry.deleteMany({ userId });
+  await DailyTask.deleteMany({ userId });
+
+  await User.findByIdAndDelete(userId);
+
+  return true;
 };

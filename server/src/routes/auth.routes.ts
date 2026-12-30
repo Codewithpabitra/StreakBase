@@ -7,9 +7,10 @@ import {
   logout,
   getCurrentUser,
   googleCallback,
+  deleteAccount,
 } from "../controllers/auth.controller.js";
-import { env } from "../config/env.js";
 
+import { env } from "../config/env.js";
 import { requireAuth } from "../middleware/auth.middleware.js";
 
 const router = Router();
@@ -18,6 +19,8 @@ router.post("/register", register);
 router.post("/login", login);
 
 router.post("/logout", requireAuth, logout);
+router.post("/delete-account", requireAuth, deleteAccount);
+
 router.get("/me", requireAuth, getCurrentUser);
 
 // Google OAuth
