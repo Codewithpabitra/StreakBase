@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Plus, Settings, CalendarDays, Sparkles } from "lucide-react";
+import {
+  Plus,
+  Settings,
+  CalendarDays,
+  Sparkles,
+  ChartLine,
+} from "lucide-react";
 
 import { Link } from "react-router-dom";
 
@@ -37,12 +43,18 @@ const DashboardPage = () => {
               src="/images/logo.png"
               alt="StreakBase logo"
             />
-            <span className="text-lg font-bold tracking-tight">
-              StreakBase
-            </span>
+            <span className="text-lg font-bold tracking-tight">StreakBase</span>
           </Link>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              to="/insights"
+              aria-label="Insights"
+              title="Insights"
+              className="rounded-lg border border-zinc-800 p-2.5 text-zinc-400 transition hover:border-zinc-700 hover:bg-zinc-900 hover:text-sky-400"
+            >
+              <ChartLine size={17} />
+            </Link>
             <Link
               to="/settings"
               aria-label="Settings"
@@ -82,7 +94,7 @@ const DashboardPage = () => {
             </h1>
 
             <p className="mt-2 text-sm text-zinc-500">
-              Small steps. Consistent progress.
+              Every step is counted. Consistent progress.
             </p>
 
             <div className="mt-4 flex items-center gap-2 text-xs text-zinc-500">
@@ -138,8 +150,8 @@ const DashboardPage = () => {
               </h3>
 
               <p className="mx-auto mt-2 max-w-sm text-sm text-zinc-500">
-                Create a tracker for coding, reading, fitness, or anything
-                you want to stay consistent with.
+                Create a tracker for coding, reading, fitness, or anything you
+                want to stay consistent with.
               </p>
 
               <button
