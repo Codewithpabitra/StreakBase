@@ -1,28 +1,62 @@
 import api from "../lib/api";
+
 import type {
-  DailyEntry,
-  DailyEntryResponse,
-  SaveDailyEntryInput,
+  DailyTask,
+  DailyTaskResponse,
+  CreateDailyTaskInput,
+  UpdateDailyTaskInput,
 } from "../types/activity.types";
 
-export const getDailyEntries = async (
-  trackerId?: string,
-): Promise<DailyEntry[]> => {
-  const { data } = await api.get<DailyEntryResponse>("/entries", {
-    params: trackerId ? { trackerId } : {},
-  });
+export const getDailyTasks = async (
+  trackerId: string,
+  date?: string,
+): Promise<DailyTask[]> => {
+  const { data } = await api.get<DailyTaskResponse>(
+    `/tasks/${trackerId}`,
+    {
+      params: date ? { date } : {},
+    },
+  );
 
-  return data.data as DailyEntry[];
+  return data.data as DailyTask[];
 };
 
-export const saveDailyEntry = async (
+export const createDailyTask = async (
   trackerId: string,
-  input: SaveDailyEntryInput,
-): Promise<DailyEntry> => {
-  const { data } = await api.put<DailyEntryResponse>(
-    `/entries/${trackerId}`,
+  input: CreateDailyTaskInput,
+): Promise<DailyTask> => {
+  const { data } = await api.post<DailyTaskResponse>(
+    `/tasks/${trackerId}`,
     input,
   );
 
-  return data.data as DailyEntry;
+  return data.data as DailyTask;
+};
+
+export const updateDailyTask = async (
+  taskId: string,
+  input: UpdateDailyTaskInput,
+): Promise<DailyTask> => {
+  const { data } = await api.patch<DailyTaskResponse>(
+    `/tasks/${taskId}`,
+    input,
+  );
+
+  return data.data as DailyTask;
+};
+
+export const toggleDailyTask = async (
+  taskId: string,
+): Promise<DailyTask> => {
+  const { data } = await api.patch<DailyTaskResponse>(
+    `/tasks/${taskId}/toggle`,
+  );
+
+  return data.data as DailyTask;
+};
+
+export const deleteDailyTask = async (
+  taskId: string,
+): Promise<void> => {
+  await api.delete(`/tasks/${taskId}`);
 };

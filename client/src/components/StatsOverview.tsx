@@ -1,5 +1,4 @@
-
-import { Flame, CalendarCheck, Trophy } from "lucide-react";
+import { Flame, CheckCircle2, Trophy } from "lucide-react";
 import { useStats } from "../hooks/use-stats";
 
 interface StatsOverviewProps {
@@ -12,9 +11,9 @@ const StatsOverview = ({ trackerId, year }: StatsOverviewProps) => {
 
   const items = [
     {
-      label: "Total contributions",
+      label: "Completed tasks",
       value: stats?.totalContributions ?? 0,
-      icon: CalendarCheck,
+      icon: CheckCircle2,
     },
     {
       label: "Current streak",

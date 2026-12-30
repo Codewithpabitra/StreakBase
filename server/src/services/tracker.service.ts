@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 import Tracker from "../models/tracker.model.js";
 import DailyEntry from "../models/daily-entry.model.js";
+import DailyTask from "../models/daily-task.model.js";
 
 import type {
   CreateTrackerInput,
@@ -47,10 +48,19 @@ export const deleteTracker = async (
     return null;
   }
 
-  await DailyEntry.deleteMany({
-    userId: new mongoose.Types.ObjectId(userId),
-    trackerId: tracker._id,
-  });
+  const userObjectId = new mongoose.Types.ObjectId(userId);
+
+  await Promise.all([
+    DailyEntry.deleteMany({
+      userId: userObjectId,
+      trackerId: tracker._id,
+    }),
+
+    DailyTask.deleteMany({
+      userId: userObjectId,
+      trackerId: tracker._id,
+    }),
+  ]);
 
   return tracker;
 };

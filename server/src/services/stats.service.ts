@@ -1,11 +1,19 @@
 import mongoose from "mongoose";
-import DailyEntry from "../models/daily-entry.model.js";
+
+import DailyTask from "../models/daily-task.model.js";
 import Tracker from "../models/tracker.model.js";
 
-const DAY_IN_MS = 24 * 60 * 60 * 1000;
-
-interface ActivityEntry {
+interface TaskEntry {
   date: string;
+  completed: boolean;
+}
+
+interface DailySummary {
+  date: string;
+  totalTasks: number;
+  completedTasks: number;
+  completionRate: number;
+  level: number;
   completed: boolean;
 }
 
@@ -21,6 +29,10 @@ interface PeriodStats {
     date: string;
     count: number;
     completed: boolean;
+    totalTasks: number;
+    completedTasks: number;
+    completionRate: number;
+    level: number;
   }[];
 }
 
@@ -36,25 +48,24 @@ const addDays = (date: string, days: number): string => {
   return formatDate(result);
 };
 
-const getDaysBetween = (start: string, end: string): number => {
-  const difference = parseDate(end).getTime() - parseDate(start).getTime();
-  return Math.floor(difference / DAY_IN_MS) + 1;
-};
-
-const getMaxDate = (first: string, second: string): string =>
-  first > second ? first : second;
-
 const getMinDate = (first: string, second: string): string =>
   first < second ? first : second;
 
+const getContributionLevel = (completionRate: number): number => {
+  if (completionRate === 0) return 0;
+  if (completionRate <= 25) return 1;
+  if (completionRate <= 50) return 2;
+  if (completionRate <= 75) return 3;
+  return 4;
+};
+
 const getPeriodStats = (
-  entries: Map<string, boolean>,
+  dailyMap: Map<string, DailySummary>,
   periodStart: string,
   periodEnd: string,
-  trackerStart: string,
   today: string,
 ): PeriodStats => {
-  const startDate = getMaxDate(periodStart, trackerStart);
+  const startDate = periodStart;
   const endDate = getMinDate(periodEnd, today);
 
   if (startDate > endDate) {
@@ -70,30 +81,48 @@ const getPeriodStats = (
     };
   }
 
-  const eligibleDays = getDaysBetween(startDate, endDate);
   const dailyActivity: PeriodStats["dailyActivity"] = [];
 
+  let eligibleDays = 0;
   let completedDays = 0;
+  let missedDays = 0;
+  let completedTasks = 0;
 
   for (
     let currentDate = startDate;
     currentDate <= endDate;
     currentDate = addDays(currentDate, 1)
   ) {
-    const completed = entries.get(currentDate) === true;
+    const summary = dailyMap.get(currentDate);
 
-    if (completed) {
-      completedDays++;
-    }
+    if (!summary) continue;
+
+    eligibleDays++;
+    completedTasks += summary.completedTasks;
+
+    if (summary.completedTasks > 0) completedDays++;
+    if (summary.completedTasks === 0) missedDays++;
 
     dailyActivity.push({
-      date: currentDate,
-      count: completed ? 1 : 0,
-      completed,
+      date: summary.date,
+      count: summary.completedTasks,
+      completed: summary.completedTasks > 0,
+      totalTasks: summary.totalTasks,
+      completedTasks: summary.completedTasks,
+      completionRate: summary.completionRate,
+      level: summary.level,
     });
   }
 
-  const missedDays = eligibleDays - completedDays;
+  const consistency =
+    eligibleDays > 0
+      ? Math.round(
+          dailyActivity.reduce(
+            (sum, day) => sum + day.completionRate,
+            0,
+          ) / eligibleDays,
+        )
+      : 0;
 
   return {
     startDate,
@@ -101,21 +130,18 @@ const getPeriodStats = (
     eligibleDays,
     completedDays,
     missedDays,
-    totalContributions: completedDays,
-    consistency:
-      eligibleDays > 0
-        ? Math.round((completedDays / eligibleDays) * 100)
-        : 0,
+    totalContributions: completedTasks,
+    consistency,
     dailyActivity,
   };
 };
 
-const getLongestStreak = (completedDates: string[]): number => {
+const getLongestStreak = (activeDates: string[]): number => {
   let longestStreak = 0;
   let currentStreak = 0;
   let previousDate: string | null = null;
 
-  for (const date of completedDates) {
+  for (const date of activeDates) {
     if (previousDate && addDays(previousDate, 1) === date) {
       currentStreak++;
     } else {
@@ -130,19 +156,19 @@ const getLongestStreak = (completedDates: string[]): number => {
 };
 
 const getCurrentStreak = (
-  completedDates: Set<string>,
+  activeDates: Set<string>,
   today: string,
 ): number => {
   const yesterday = addDays(today, -1);
 
-  if (!completedDates.has(today) && !completedDates.has(yesterday)) {
+  if (!activeDates.has(today) && !activeDates.has(yesterday)) {
     return 0;
   }
 
   let streak = 0;
-  let cursor = completedDates.has(today) ? today : yesterday;
+  let cursor = activeDates.has(today) ? today : yesterday;
 
-  while (completedDates.has(cursor)) {
+  while (activeDates.has(cursor)) {
     streak++;
     cursor = addDays(cursor, -1);
   }
@@ -173,7 +199,7 @@ export const getContributionStats = async (
   const tracker = await Tracker.findOne({
     _id: trackerId,
     userId,
-  }).select("createdAt");
+  }).select("_id");
 
   if (!tracker) {
     throw new Error("Tracker not found");
@@ -183,43 +209,78 @@ export const getContributionStats = async (
   const trackerObjectId = new mongoose.Types.ObjectId(trackerId);
 
   const today = formatDate(new Date());
-  const trackerStart = formatDate(tracker.createdAt);
 
-  // Fetch all recorded entries for accurate streak calculations.
-  const entries = await DailyEntry.find({
+  const tasks = await DailyTask.find({
     userId: userObjectId,
     trackerId: trackerObjectId,
     date: {
-      $gte: trackerStart,
       $lte: today,
     },
   })
     .select("date completed")
     .sort({ date: 1 })
-    .lean<ActivityEntry[]>();
+    .lean<TaskEntry[]>();
 
-  const entryMap = new Map<string, boolean>(
-    entries.map((entry) => [entry.date, entry.completed]),
+  const groupedTasks = new Map<
+    string,
+    { totalTasks: number; completedTasks: number }
+  >();
+
+  for (const task of tasks) {
+    const existing = groupedTasks.get(task.date) ?? {
+      totalTasks: 0,
+      completedTasks: 0,
+    };
+
+    existing.totalTasks++;
+
+    if (task.completed) existing.completedTasks++;
+
+    groupedTasks.set(task.date, existing);
+  }
+
+  const dailyMap = new Map<string, DailySummary>();
+
+  for (const [date, data] of groupedTasks) {
+    const completionRate = Math.round(
+      (data.completedTasks / data.totalTasks) * 100,
+    );
+
+    dailyMap.set(date, {
+      date,
+      totalTasks: data.totalTasks,
+      completedTasks: data.completedTasks,
+      completionRate,
+      level: getContributionLevel(completionRate),
+      completed: data.completedTasks > 0,
+    });
+  }
+
+  const activeDates = [...dailyMap.values()]
+    .filter((day) => day.completedTasks > 0)
+    .map((day) => day.date)
+    .sort();
+
+  const activeDateSet = new Set(activeDates);
+
+  const yearEntries = [...dailyMap.values()].filter(
+    (day) => day.date.startsWith(`${year}-`),
   );
 
-  const completedDates = entries
-    .filter((entry) => entry.completed)
-    .map((entry) => entry.date);
-
-  const completedDateSet = new Set(completedDates);
-
-  // Existing yearly contribution heatmap.
-  const yearEntries = entries.filter(
-    (entry) => entry.completed && entry.date.startsWith(`${year}-`),
-  );
-
-  const contributions = yearEntries.map((entry) => ({
-    date: entry.date,
-    count: 1,
-    level: 4,
+  const contributions = yearEntries.map((day) => ({
+    date: day.date,
+    count: day.completedTasks,
+    level: day.level,
+    totalTasks: day.totalTasks,
+    completedTasks: day.completedTasks,
+    completionRate: day.completionRate,
   }));
 
-  // Weekly overview: Monday through today.
+  const totalContributions = yearEntries.reduce(
+    (sum, day) => sum + day.completedTasks,
+    0,
+  );
+
   const todayDate = parseDate(today);
   const weekday = todayDate.getUTCDay();
   const daysSinceMonday = (weekday + 6) % 7;
@@ -227,43 +288,39 @@ export const getContributionStats = async (
   const weekStart = addDays(today, -daysSinceMonday);
 
   const weekly = getPeriodStats(
-    entryMap,
+    dailyMap,
     weekStart,
     addDays(weekStart, 6),
-    trackerStart,
     today,
   );
 
-  // Previous week: same number of elapsed days.
   const previousWeekStart = addDays(weekStart, -7);
   const previousWeekEnd = addDays(
     previousWeekStart,
-    Math.max(daysSinceMonday, 0),
+    daysSinceMonday,
   );
 
   const previousWeekly = getPeriodStats(
-    entryMap,
+    dailyMap,
     previousWeekStart,
     previousWeekEnd,
-    trackerStart,
     today,
   );
 
-  // Monthly overview: first day of this month through today.
   const currentMonthStart = `${today.slice(0, 7)}-01`;
 
+  const nextMonthStart = addDays(
+    addDays(currentMonthStart, 32).slice(0, 7) + "-01",
+    0,
+  );
+
   const monthly = getPeriodStats(
-    entryMap,
+    dailyMap,
     currentMonthStart,
-    addDays(
-      addDays(currentMonthStart, 32).slice(0, 7) + "-01",
-      -1,
-    ),
-    trackerStart,
+    addDays(nextMonthStart, -1),
     today,
   );
 
-  // Previous month: compare equivalent month-to-date periods.
   const previousMonthLastDay = addDays(currentMonthStart, -1);
   const previousMonthStart = `${previousMonthLastDay.slice(0, 7)}-01`;
 
@@ -272,22 +329,21 @@ export const getContributionStats = async (
     parseDate(previousMonthLastDay).getUTCDate(),
   );
 
-  const previousMonthEnd = `${previousMonthStart.slice(0, 7)}-${String(
-    previousMonthDay,
-  ).padStart(2, "0")}`;
+  const previousMonthEnd =
+    `${previousMonthStart.slice(0, 7)}-${String(previousMonthDay).padStart(2, "0")}`;
 
   const previousMonthly = getPeriodStats(
-    entryMap,
+    dailyMap,
     previousMonthStart,
     previousMonthEnd,
-    trackerStart,
     today,
   );
 
-  // Twelve-month trend for the selected year.
   const monthlyTrend = Array.from({ length: 12 }, (_, index) => {
     const month = index + 1;
-    const monthStart = `${year}-${String(month).padStart(2, "0")}-01`;
+
+    const monthStart =
+      `${year}-${String(month).padStart(2, "0")}-01`;
 
     const nextMonthStart =
       month === 12
@@ -297,10 +353,9 @@ export const getContributionStats = async (
     const monthEnd = addDays(nextMonthStart, -1);
 
     const stats = getPeriodStats(
-      entryMap,
+      dailyMap,
       monthStart,
       monthEnd,
-      trackerStart,
       today,
     );
 
@@ -316,15 +371,13 @@ export const getContributionStats = async (
 
   return {
     year,
-    totalContributions: yearEntries.length,
-    currentStreak: getCurrentStreak(completedDateSet, today),
-    longestStreak: getLongestStreak(completedDates),
+    totalContributions,
+    currentStreak: getCurrentStreak(activeDateSet, today),
+    longestStreak: getLongestStreak(activeDates),
     contributions,
-
     weekly,
     monthly,
     monthlyTrend,
-
     comparison: {
       weekly: getComparison(weekly, previousWeekly),
       monthly: getComparison(monthly, previousMonthly),

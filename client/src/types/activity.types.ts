@@ -1,21 +1,26 @@
-export interface DailyEntry {
+export interface DailyTask {
   _id: string;
   userId: string;
   trackerId: string;
   date: string;
+  title: string;
   completed: boolean;
-  note?: string;
+  completedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
-export interface SaveDailyEntryInput {
+export interface CreateDailyTaskInput {
   date: string;
-  completed: boolean;
-  note?: string;
+  title: string;
 }
 
-export interface DailyEntryResponse {
+export interface UpdateDailyTaskInput {
+  date?: string;
+  title?: string;
+}
+
+export interface DailyTaskResponse {
   success: boolean;
-  data: DailyEntry | DailyEntry[];
+  data: DailyTask | DailyTask[];
 }

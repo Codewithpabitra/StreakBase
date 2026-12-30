@@ -4,7 +4,6 @@ import {
   ArrowDownRight,
   ArrowLeft,
   ArrowUpRight,
-//   CalendarDays,
   Flame,
   Target,
   TrendingUp,
@@ -150,7 +149,11 @@ const InsightsPage = () => {
 
   const selectedId = selectedTrackerId || trackers[0]?._id;
 
-  const { stats, isLoading: isStatsLoading, error } = useStats(selectedId);
+  const {
+    stats,
+    isLoading: isStatsLoading,
+    error,
+  } = useStats(selectedId);
 
   const firstName = user?.name?.trim().split(" ")[0] || "there";
 
@@ -158,33 +161,44 @@ const InsightsPage = () => {
 
   const weeklyChartData =
     stats?.weekly.dailyActivity.map((day) => ({
-      day: new Date(`${day.date}T00:00:00`).toLocaleDateString("en-US", {
-        weekday: "short",
-      }),
+      day: new Date(`${day.date}T00:00:00`).toLocaleDateString(
+        "en-US",
+        { weekday: "short" },
+      ),
       date: formatDate(day.date),
-      completed: day.completed ? 1 : 0,
+      completionRate: day.completionRate,
+      completedTasks: day.completedTasks,
+      totalTasks: day.totalTasks,
     })) ?? [];
 
   const monthlyChartData =
     stats?.monthlyTrend.map((month) => ({
       month: month.label,
-      contributions: month.totalContributions,
-      consistency: month.consistency,
+      completedTasks: month.totalContributions,
     })) ?? [];
 
-  const completionData = stats
-    ? [
-        { name: "Completed", value: stats.monthly.completedDays },
-        { name: "Missed", value: stats.monthly.missedDays },
-      ]
-    : [];
+  const monthlyCompletedTasks =
+    stats?.monthly.dailyActivity.reduce(
+      (total, day) => total + day.completedTasks,
+      0,
+    ) ?? 0;
+
+  const monthlyPendingTasks =
+    stats?.monthly.dailyActivity.reduce(
+      (total, day) => total + (day.totalTasks - day.completedTasks),
+      0,
+    ) ?? 0;
+
+  const completionData = [
+    { name: "Completed", value: monthlyCompletedTasks },
+    { name: "Pending", value: monthlyPendingTasks },
+  ];
 
   const hasCompletionData =
-    completionData.some((item) => item.value > 0);
+    monthlyCompletedTasks + monthlyPendingTasks > 0;
 
   return (
     <main className="min-h-screen bg-[#09090b] text-zinc-100">
-      {/* Header */}
       <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-[#09090b]/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
           <Link to="/dashboard" className="flex items-center gap-2.5">
@@ -224,7 +238,6 @@ const InsightsPage = () => {
       </header>
 
       <div className="mx-auto max-w-7xl space-y-9 px-5 py-8 sm:py-10">
-        {/* Page heading */}
         <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
             <div className="mb-3 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-sky-400">
@@ -323,7 +336,6 @@ const InsightsPage = () => {
           </div>
         ) : stats ? (
           <>
-            {/* Overview */}
             <section className="space-y-4">
               <div>
                 <h2 className="text-lg font-semibold tracking-tight">
@@ -336,9 +348,9 @@ const InsightsPage = () => {
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard
-                  label="Total contributions"
+                  label="Completed tasks"
                   value={stats.totalContributions}
-                  description="Completed days overall"
+                  description="Tasks completed overall"
                   icon={<Activity size={17} />}
                 />
 
@@ -359,27 +371,25 @@ const InsightsPage = () => {
                 <StatCard
                   label="Monthly consistency"
                   value={`${stats.monthly.consistency}%`}
-                  description={`${stats.monthly.completedDays} of ${stats.monthly.eligibleDays} days completed`}
+                  description={`${stats.monthly.completedDays} fully completed days`}
                   icon={<TrendingUp size={17} />}
                 />
               </div>
             </section>
 
-            {/* Weekly activity */}
             <section className="rounded-xl border border-zinc-800 bg-[#111113] p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-semibold tracking-tight">
-                    Weekly activity
+                    Weekly task completion
                   </h2>
                   <p className="mt-1 text-sm text-zinc-500">
-                    Your daily completion activity this week.
+                    Percentage of tasks completed each day.
                   </p>
                 </div>
 
                 <div className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-400">
-                  {stats.weekly.completedDays} /{" "}
-                  {stats.weekly.eligibleDays} completed
+                  {stats.weekly.totalContributions} tasks completed
                 </div>
               </div>
 
@@ -388,7 +398,7 @@ const InsightsPage = () => {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={weeklyChartData}
-                      margin={{ top: 10, right: 5, left: -25, bottom: 0 }}
+                      margin={{ top: 10, right: 5, left: -15, bottom: 0 }}
                     >
                       <CartesianGrid
                         stroke="#27272a"
@@ -402,27 +412,25 @@ const InsightsPage = () => {
                         tickLine={false}
                       />
                       <YAxis
-                        domain={[0, 1]}
-                        ticks={[0, 1]}
-                        tickFormatter={(value) =>
-                          value === 1 ? "Done" : "Missed"
-                        }
+                        domain={[0, 100]}
+                        ticks={[0, 25, 50, 75, 100]}
+                        tickFormatter={(value) => `${value}%`}
                         tick={{ fill: "#71717a", fontSize: 11 }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <Tooltip
                         contentStyle={chartTooltipStyle}
-                        formatter={(value) => [
-                          Number(value) === 1 ? "Completed" : "Not completed",
-                          "Status",
+                        formatter={(value, _, item) => [
+                          `${value}% (${item.payload.completedTasks}/${item.payload.totalTasks} tasks)`,
+                          "Completion",
                         ]}
                         labelFormatter={(_, payload) =>
                           payload?.[0]?.payload?.date ?? ""
                         }
                       />
                       <Bar
-                        dataKey="completed"
+                        dataKey="completionRate"
                         name="Completion"
                         fill="#0ea5e9"
                         radius={[5, 5, 0, 0]}
@@ -438,15 +446,14 @@ const InsightsPage = () => {
               </div>
             </section>
 
-            {/* Monthly trend and breakdown */}
             <section className="grid gap-4 lg:grid-cols-[1.65fr_1fr]">
               <div className="rounded-xl border border-zinc-800 bg-[#111113] p-5 sm:p-6">
                 <div>
                   <h2 className="text-lg font-semibold tracking-tight">
-                    Monthly contribution trend
+                    Monthly task trend
                   </h2>
                   <p className="mt-1 text-sm text-zinc-500">
-                    How your contributions changed throughout {stats.year}.
+                    Completed tasks throughout {stats.year}.
                   </p>
                 </div>
 
@@ -507,13 +514,13 @@ const InsightsPage = () => {
                           contentStyle={chartTooltipStyle}
                           formatter={(value) => [
                             value,
-                            "Contributions",
+                            "Completed tasks",
                           ]}
                         />
 
                         <Area
                           type="monotone"
-                          dataKey="contributions"
+                          dataKey="completedTasks"
                           stroke="#0ea5e9"
                           strokeWidth={2.5}
                           fill="url(#contributionGradient)"
@@ -540,7 +547,7 @@ const InsightsPage = () => {
                     Monthly breakdown
                   </h2>
                   <p className="mt-1 text-sm text-zinc-500">
-                    Completed versus missed days.
+                    Completed versus pending tasks.
                   </p>
                 </div>
 
@@ -567,9 +574,16 @@ const InsightsPage = () => {
 
                       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                         <p className="text-2xl font-bold text-zinc-100">
-                          {stats.monthly.consistency}%
+                          {Math.round(
+                            (monthlyCompletedTasks /
+                              (monthlyCompletedTasks + monthlyPendingTasks)) *
+                              100,
+                          )}
+                          %
                         </p>
-                        <p className="text-xs text-zinc-500">Consistency</p>
+                        <p className="text-xs text-zinc-500">
+                          Task completion
+                        </p>
                       </div>
                     </>
                   ) : (
@@ -586,37 +600,36 @@ const InsightsPage = () => {
                       Completed
                     </div>
                     <span className="font-medium text-zinc-200">
-                      {stats.monthly.completedDays}
+                      {monthlyCompletedTasks}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between text-sm">
                     <div className="flex items-center gap-2 text-zinc-400">
                       <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
-                      Missed
+                      Pending
                     </div>
                     <span className="font-medium text-zinc-200">
-                      {stats.monthly.missedDays}
+                      {monthlyPendingTasks}
                     </span>
                   </div>
                 </div>
               </div>
             </section>
 
-            {/* Comparisons */}
             <section className="space-y-4">
               <div>
                 <h2 className="text-lg font-semibold tracking-tight">
                   Period comparison
                 </h2>
                 <p className="mt-1 text-sm text-zinc-500">
-                  See how your consistency compares with previous periods.
+                  Compare your task completion and consistency across periods.
                 </p>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <ComparisonCard
-                  title="Weekly contributions"
+                  title="Weekly completed tasks"
                   current={stats.comparison.weekly.current.totalContributions}
                   previous={
                     stats.comparison.weekly.previous.totalContributions
@@ -638,7 +651,7 @@ const InsightsPage = () => {
                 />
 
                 <ComparisonCard
-                  title="Monthly contributions"
+                  title="Monthly completed tasks"
                   current={stats.comparison.monthly.current.totalContributions}
                   previous={
                     stats.comparison.monthly.previous.totalContributions
@@ -663,7 +676,6 @@ const InsightsPage = () => {
           </>
         ) : null}
 
-        {/* Footer */}
         <footer className="flex flex-col justify-between gap-2 border-t border-zinc-800/70 py-5 text-xs text-zinc-600 sm:flex-row sm:items-center">
           <p>
             © {new Date().getFullYear()} StreakBase. Built for consistency.

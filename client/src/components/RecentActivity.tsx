@@ -1,4 +1,3 @@
-
 import { Check, Circle } from "lucide-react";
 import { useActivity } from "../hooks/use-activity";
 
@@ -7,19 +6,45 @@ interface RecentActivityProps {
 }
 
 const RecentActivity = ({ trackerId }: RecentActivityProps) => {
-  const { entries, isLoading, error } = useActivity(trackerId);
+  const { tasks, isLoading, error } = useActivity(trackerId);
 
-  const recentEntries = [...entries]
-    .sort((a, b) => b.date.localeCompare(a.date))
+  const recentTasks = [...tasks]
+    .sort((a, b) => {
+      const dateComparison = b.date.localeCompare(a.date);
+
+      if (dateComparison !== 0) return dateComparison;
+
+      return b.createdAt.localeCompare(a.createdAt);
+    })
     .slice(0, 7);
+
+  const completedCount = recentTasks.filter(
+    (task) => task.completed,
+  ).length;
+
+  const pendingCount = recentTasks.length - completedCount;
 
   return (
     <section className="rounded-xl border border-zinc-800 bg-[#111113] p-5">
-      <h3 className="font-semibold text-zinc-100">Recent activity</h3>
+      <h3 className="font-semibold text-zinc-100">
+        Recent activity
+      </h3>
 
       <p className="mt-1 text-sm text-zinc-500">
-        Your latest progress updates.
+        Your latest 7 task updates.
       </p>
+
+      {!isLoading && !error && recentTasks.length > 0 && (
+        <div className="mt-4 flex gap-4 text-sm">
+          <span className="text-sky-400">
+            {completedCount} completed
+          </span>
+
+          <span className="text-zinc-400">
+            {pendingCount} pending
+          </span>
+        </div>
+      )}
 
       {isLoading ? (
         <div className="mt-5 space-y-3">
@@ -34,42 +59,61 @@ const RecentActivity = ({ trackerId }: RecentActivityProps) => {
         <p className="py-8 text-center text-sm text-red-400">
           Unable to load recent activity. Please try again.
         </p>
-      ) : recentEntries.length === 0 ? (
+      ) : recentTasks.length === 0 ? (
         <p className="py-8 text-center text-sm text-zinc-500">
-          No activity recorded yet.
+          No tasks recorded yet.
         </p>
       ) : (
-        <div className="mt-5 divide-y divide-zinc-800">
-          {recentEntries.map((entry) => (
+        <div className="mt-3 divide-y divide-zinc-800">
+          {recentTasks.map((task) => (
             <div
-              key={entry._id}
-              className="flex items-center justify-between py-3"
+              key={task._id}
+              className="flex items-center justify-between gap-3 py-3"
             >
-              <div className="flex items-center gap-3">
-                {entry.completed ? (
-                  <Check size={17} className="text-sky-400" />
+              <div className="flex min-w-0 items-center gap-3">
+                {task.completed ? (
+                  <Check
+                    size={17}
+                    className="shrink-0 text-sky-400"
+                  />
                 ) : (
-                  <Circle size={17} className="text-zinc-600" />
+                  <Circle
+                    size={17}
+                    className="shrink-0 text-zinc-600"
+                  />
                 )}
 
-                <span className="text-sm text-zinc-300">
-                  {new Date(`${entry.date}T00:00:00`).toLocaleDateString(
-                    "en-IN",
-                    {
+                <div className="min-w-0">
+                  <p
+                    className={`truncate text-sm ${
+                      task.completed
+                        ? "text-zinc-400"
+                        : "text-zinc-200"
+                    }`}
+                  >
+                    {task.title}
+                  </p>
+
+                  <p className="mt-1 text-xs text-zinc-500">
+                    {new Date(
+                      `${task.date}T00:00:00`,
+                    ).toLocaleDateString("en-IN", {
                       day: "numeric",
                       month: "short",
                       year: "numeric",
-                    },
-                  )}
-                </span>
+                    })}
+                  </p>
+                </div>
               </div>
 
               <span
-                className={`text-xs ${
-                  entry.completed ? "text-sky-400" : "text-zinc-500"
+                className={`shrink-0 text-xs ${
+                  task.completed
+                    ? "text-sky-400"
+                    : "text-zinc-500"
                 }`}
               >
-                {entry.completed ? "Completed" : "Incomplete"}
+                {task.completed ? "Completed" : "Pending"}
               </span>
             </div>
           ))}

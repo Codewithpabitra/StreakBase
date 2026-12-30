@@ -8,6 +8,7 @@ import authRoutes from "./routes/auth.routes.js";
 import trackerRoutes from "./routes/tracker.routes.js";
 import dailyEntryRoutes from "./routes/daily-entry.routes.js";
 import statsRoutes from "./routes/stats.routes.js";
+import dailyTaskRoutes from "./routes/daily-task.routes.js";
 
 import passport from "./config/passport.js";
 
@@ -25,7 +26,6 @@ app.use(
 
 app.use(express.json());
 app.use(sessionMiddleware);
-app.use(sessionMiddleware);
 app.use(passport.initialize());
 
 // API routes
@@ -33,6 +33,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/trackers", trackerRoutes);
 app.use("/api/entries", dailyEntryRoutes);
 app.use("/api/stats", statsRoutes);
+app.use("/api/tasks", dailyTaskRoutes);
+
 
 // Health check
 app.get("/api/health", (_req, res) => {

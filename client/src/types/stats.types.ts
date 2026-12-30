@@ -1,12 +1,18 @@
 export interface Contribution {
   date: string;
   count: number;
+  totalTasks: number;
+  completedTasks: number;
+  completionRate: number;
   level: number;
 }
 
 export interface DailyActivity {
   date: string;
   count: number;
+  totalTasks: number;
+  completedTasks: number;
+  completionRate: number;
   completed: boolean;
 }
 
@@ -47,11 +53,7 @@ export interface ContributionStats {
   totalContributions: number;
   currentStreak: number;
   longestStreak: number;
-
-  // Existing heatmap data
   contributions: Contribution[];
-
-  // New analytics
   weekly: PeriodStats;
   monthly: PeriodStats;
   monthlyTrend: MonthlyTrend[];

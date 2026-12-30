@@ -82,13 +82,10 @@ const ContributionHeatmap = ({
         now.getDate() + 1,
       );
 
-      timeoutId = setTimeout(
-        () => {
-          setTodayString(getTodayString());
-          scheduleMidnightUpdate();
-        },
-        nextMidnight.getTime() - now.getTime() + 100,
-      );
+      timeoutId = setTimeout(() => {
+        setTodayString(getTodayString());
+        scheduleMidnightUpdate();
+      }, nextMidnight.getTime() - now.getTime() + 100);
     };
 
     scheduleMidnightUpdate();
@@ -96,7 +93,9 @@ const ContributionHeatmap = ({
     return () => clearTimeout(timeoutId);
   }, []);
 
-  const selectedTracker = trackers.find((tracker) => tracker._id === trackerId);
+  const selectedTracker = trackers.find(
+    (tracker) => tracker._id === trackerId,
+  );
 
   const trackerColor: TrackerColor = selectedTracker?.color ?? "blue";
 
@@ -131,7 +130,7 @@ const ContributionHeatmap = ({
   const contributionMap = useMemo(
     () =>
       new Map(
-        stats?.contributions.map((item) => [item.date, item.level]) ?? [],
+        stats?.contributions.map((item) => [item.date, item]) ?? [],
       ),
     [stats],
   );
@@ -142,7 +141,8 @@ const ContributionHeatmap = ({
 
     if (
       index === 0 ||
-      month !== new Date(`${weeks[index - 1]?.[0]}T00:00:00Z`).getUTCMonth()
+      month !==
+        new Date(`${weeks[index - 1]?.[0]}T00:00:00Z`).getUTCMonth()
     ) {
       return {
         index,
@@ -157,59 +157,69 @@ const ContributionHeatmap = ({
   });
 
   if (isLoading) {
-    return <div className="h-40 animate-pulse rounded-xl bg-zinc-900" />;
+    return (
+      <div className="h-40 animate-pulse rounded-xl bg-zinc-900" />
+    );
   }
 
   return (
-    <section className="w-full overflow-hidden rounded-xl border border-zinc-800 bg-[#111113] p-3 sm:p-4">
+    <section className="w-full rounded-xl border border-zinc-800 bg-[#111113] p-4 sm:p-5">
       <div className="mb-5">
         <h3 className="font-semibold text-zinc-100">
-          {stats?.totalContributions ?? 0} contributions
+          {stats?.totalContributions ?? 0} completed tasks
         </h3>
-        <p className="mt-1 text-xs text-zinc-500">{year}</p>
+        <p className="mt-1 text-xs text-zinc-500">
+          Daily activity · {year}
+        </p>
       </div>
 
-      {/* Compact full-year heatmap */}
-      <div className="w-full">
-        <div className="flex w-full max-w-[760px] mr-auto gap-1">
-          <div className="flex w-7 shrink-0 flex-col gap-[3px] pt-6 text-[9px] text-zinc-500 sm:text-[11px]">
-            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-              <span
-                key={day}
-                className="flex h-[9px] items-center sm:h-[9px] sm:text-[8px]"
-              >
-                {day}
-              </span>
-            ))}
+      {/* Scrollable GitHub-style heatmap */}
+      <div className="w-full overflow-x-auto pb-2">
+        <div className="flex w-max gap-2">
+          <div className="flex w-7 shrink-0 flex-col gap-[3px] pt-6 text-[10px] text-zinc-500">
+            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
+              (day) => (
+                <span key={day} className="flex h-[12px] items-center">
+                  {day}
+                </span>
+              ),
+            )}
           </div>
 
-          <div
-            className="grid min-w-0 flex-1 gap-x-[2px]"
-            style={{
-              gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))`,
-            }}
-          >
+          <div className="flex gap-[3px]">
             {weeks.map((week, weekIndex) => (
-              <div key={weekIndex} className="flex min-w-0 flex-col gap-[3px]">
-                <span className="h-6 whitespace-nowrap text-[7px] text-zinc-500 sm:text-[9px]">
-                  {monthLabels.find((item) => item?.index === weekIndex)
-                    ?.label ?? ""}
+              <div
+                key={weekIndex}
+                className="flex w-[12px] shrink-0 flex-col gap-[3px]"
+              >
+                <span className="h-6 whitespace-nowrap text-[9px] text-zinc-500">
+                  {monthLabels.find(
+                    (item) => item?.index === weekIndex,
+                  )?.label ?? ""}
                 </span>
 
                 {week.map((date) => {
                   const isCurrentYear = date.startsWith(String(year));
                   const isFuture = date > todayString;
-                  const level = contributionMap.get(date) ?? 0;
+                  const contribution = contributionMap.get(date);
+
+                  const level = contribution?.level ?? 0;
 
                   if (!isCurrentYear || isFuture) {
-                    return <div key={date} className="aspect-square w-full" />;
+                    return (
+                      <div key={date} className="h-3 w-3" />
+                    );
                   }
+
+                  const tooltip = contribution
+                    ? `${date}: ${contribution.completedTasks}/${contribution.totalTasks} tasks completed (${contribution.completionRate}%)`
+                    : `${date}: No tasks`;
 
                   return (
                     <div
                       key={date}
-                      title={`${date}: ${level > 0 ? "Completed" : "No activity"}`}
-                      className={`aspect-square w-full rounded-[2px] ${getLevelClass(
+                      title={tooltip}
+                      className={`h-3 w-3 shrink-0 rounded-[2px] transition-colors ${getLevelClass(
                         level,
                         trackerColor,
                       )}`}
@@ -223,12 +233,12 @@ const ContributionHeatmap = ({
       </div>
 
       {/* Legend */}
-      <div className="mt-5 flex items-center justify-end gap-2 text-[10px] text-zinc-500 sm:text-xs">
+      <div className="mt-4 flex items-center justify-end gap-2 text-[10px] text-zinc-500 sm:text-xs">
         Less
         {[0, 1, 2, 3, 4].map((level) => (
           <div
             key={level}
-            className={`h-[10px] w-[10px] rounded-[2px] sm:h-[11px] sm:w-[11px] ${getLevelClass(
+            className={`h-3 w-3 rounded-[2px] ${getLevelClass(
               level,
               trackerColor,
             )}`}

@@ -1,36 +1,76 @@
-
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getDailyEntries, saveDailyEntry } from "../services/activity.service";
-import type { SaveDailyEntryInput } from "../types/activity.types";
 
-export const useActivity = (trackerId?: string) => {
+import {
+  getDailyTasks,
+  createDailyTask,
+  updateDailyTask,
+  toggleDailyTask,
+  deleteDailyTask,
+} from "../services/activity.service";
+
+import type {
+  CreateDailyTaskInput,
+  UpdateDailyTaskInput,
+} from "../types/activity.types";
+
+export const useActivity = (trackerId?: string, date?: string) => {
   const queryClient = useQueryClient();
 
-  const entriesQuery = useQuery({
-    queryKey: ["entries", trackerId],
-    queryFn: () => getDailyEntries(trackerId),
+  const queryKey = ["tasks", trackerId, date];
+
+  const tasksQuery = useQuery({
+    queryKey,
+    queryFn: () => getDailyTasks(trackerId!, date),
     enabled: !!trackerId,
   });
 
-  const saveMutation = useMutation({
-    mutationFn: (input: SaveDailyEntryInput) =>
-      saveDailyEntry(trackerId!, input),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["entries", trackerId],
-      });
+  const invalidate = () => {
+    queryClient.invalidateQueries({
+      queryKey: ["tasks", trackerId],
+    });
 
-      queryClient.invalidateQueries({
-        queryKey: ["stats", trackerId],
-      });
-    },
+    queryClient.invalidateQueries({
+      queryKey: ["stats", trackerId],
+    });
+  };
+
+  const createMutation = useMutation({
+    mutationFn: (input: CreateDailyTaskInput) =>
+      createDailyTask(trackerId!, input),
+    onSuccess: invalidate,
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({
+      taskId,
+      input,
+    }: {
+      taskId: string;
+      input: UpdateDailyTaskInput;
+    }) => updateDailyTask(taskId, input),
+    onSuccess: invalidate,
+  });
+
+  const toggleMutation = useMutation({
+    mutationFn: toggleDailyTask,
+    onSuccess: invalidate,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: deleteDailyTask,
+    onSuccess: invalidate,
   });
 
   return {
-    entries: entriesQuery.data ?? [],
-    isLoading: entriesQuery.isLoading,
-    error: entriesQuery.error,
-    saveEntry: saveMutation.mutateAsync,
-    isSaving: saveMutation.isPending,
+    tasks: tasksQuery.data ?? [],
+    isLoading: tasksQuery.isLoading,
+    error: tasksQuery.error,
+
+    createTask: createMutation.mutateAsync,
+    updateTask: updateMutation.mutateAsync,
+    toggleTask: toggleMutation.mutateAsync,
+    deleteTask: deleteMutation.mutateAsync,
+
+    isCreating: createMutation.isPending,
   };
 };
