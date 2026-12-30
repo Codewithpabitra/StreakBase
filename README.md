@@ -50,13 +50,13 @@ Whether you're preparing for exams, practising DSA, learning new technologies, o
 ### Dashboard
 
 <p align="center">
-  <img src="client/public/imges/dashboard.png" width="100%" alt="StreakBase Dashboard" />
+  <img src="./client/public/images/dashboard.png" width="100%" alt="StreakBase Dashboard" />
 </p>
 
 ### Contribution Heatmap
 
 <p align="center">
-  <img src="client/public/imges/dashboard-contribution.png" width="100%" alt="StreakBase Contribution Heatmap" />
+  <img src="./client/public/images/dashboard-contribution.png" width="100%" alt="StreakBase Contribution Heatmap" />
 </p>
 
 ---
@@ -358,7 +358,7 @@ The intended production deployment architecture is:
 - [x] Configure Google OAuth production callback URLs.
 - [x] Enable secure production cookies.
 - [x] Verify authentication flows.
-- [ ] Test tracker and activity APIs.
+- [x] Test tracker and activity APIs.
 - [x] Test mobile responsiveness.
 - [x] Verify user data isolation.
 
