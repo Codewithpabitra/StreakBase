@@ -1,5 +1,7 @@
-import { Check, Circle } from "lucide-react";
+import { Check, Circle, Target } from "lucide-react";
+
 import { useActivity } from "../hooks/use-activity";
+import { useStats } from "../hooks/use-stats";
 
 interface RecentActivityProps {
   trackerId: string;
@@ -7,6 +9,7 @@ interface RecentActivityProps {
 
 const RecentActivity = ({ trackerId }: RecentActivityProps) => {
   const { tasks, isLoading, error } = useActivity(trackerId);
+  const { stats } = useStats(trackerId);
 
   const recentTasks = [...tasks]
     .sort((a, b) => {
@@ -24,15 +27,35 @@ const RecentActivity = ({ trackerId }: RecentActivityProps) => {
 
   const pendingCount = recentTasks.length - completedCount;
 
+  const goalProgress = stats?.goalProgress;
+
   return (
     <section className="rounded-xl border border-zinc-800 bg-[#111113] p-5">
-      <h3 className="font-semibold text-zinc-100">
-        Recent activity
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-semibold text-zinc-100">
+            Recent activity
+          </h3>
 
-      <p className="mt-1 text-sm text-zinc-500">
-        Your latest 7 task updates.
-      </p>
+          <p className="mt-1 text-sm text-zinc-500">
+            Your latest 7 task updates.
+          </p>
+        </div>
+
+        {goalProgress && (
+          <div className="flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2">
+            <Target size={15} className="text-sky-400" />
+
+            <span className="text-xs text-zinc-400">
+              Goal:
+            </span>
+
+            <span className="text-xs font-semibold text-zinc-200">
+              {goalProgress.percentage}%
+            </span>
+          </div>
+        )}
+      </div>
 
       {!isLoading && !error && recentTasks.length > 0 && (
         <div className="mt-4 flex gap-4 text-sm">

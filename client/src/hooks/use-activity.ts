@@ -1,4 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import {
   getDailyTasks,
@@ -24,14 +28,22 @@ export const useActivity = (trackerId?: string, date?: string) => {
     enabled: !!trackerId,
   });
 
-  const invalidate = () => {
-    queryClient.invalidateQueries({
-      queryKey: ["tasks", trackerId],
-    });
+  const invalidate = async () => {
+    if (!trackerId) return;
 
-    queryClient.invalidateQueries({
-      queryKey: ["stats", trackerId],
-    });
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ["tasks", trackerId],
+      }),
+
+      queryClient.invalidateQueries({
+        queryKey: ["stats", trackerId],
+      }),
+
+      queryClient.invalidateQueries({
+        queryKey: ["activity", trackerId],
+      }),
+    ]);
   };
 
   const createMutation = useMutation({

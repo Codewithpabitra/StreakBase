@@ -1,9 +1,21 @@
-
 import { useEffect, useState } from "react";
-import { Loader2, X } from "lucide-react";
+import {
+  Loader2,
+  X,
+  Target,
+  ChevronDown,
+  ChevronUp,
+  Trash2,
+} from "lucide-react";
+
 import { useTrackers } from "../hooks/use-trackers";
 import { useToast } from "../context/ToastContext";
-import type { Tracker, TrackerColor } from "../types/tracker.types";
+
+import type {
+  Tracker,
+  TrackerColor,
+  GoalType,
+} from "../types/tracker.types";
 
 interface EditTrackerProps {
   tracker: Tracker;
@@ -27,6 +39,16 @@ const colorClasses: Record<TrackerColor, string> = {
   pink: "bg-pink-500",
 };
 
+const getToday = () => {
+  const date = new Date();
+
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+};
+
 const EditTracker = ({
   tracker,
   isOpen,
@@ -40,6 +62,27 @@ const EditTracker = ({
     tracker.description ?? "",
   );
   const [color, setColor] = useState<TrackerColor>(tracker.color);
+
+  const [goalEnabled, setGoalEnabled] = useState(
+    Boolean(tracker.goal),
+  );
+
+  const [goalType, setGoalType] = useState<GoalType>(
+    tracker.goal?.type ?? "quantity",
+  );
+
+  const [goalTarget, setGoalTarget] = useState(
+    String(tracker.goal?.target ?? 100),
+  );
+
+  const [goalUnit, setGoalUnit] = useState(
+    tracker.goal?.unit ?? "problems",
+  );
+
+  const [deadline, setDeadline] = useState(
+    tracker.goal?.deadline?.slice(0, 10) ?? "",
+  );
+
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
@@ -47,10 +90,22 @@ const EditTracker = ({
     setName(tracker.name);
     setDescription(tracker.description ?? "");
     setColor(tracker.color);
+
+    setGoalEnabled(Boolean(tracker.goal));
+    setGoalType(tracker.goal?.type ?? "quantity");
+    setGoalTarget(String(tracker.goal?.target ?? 100));
+    setGoalUnit(tracker.goal?.unit ?? "problems");
+    setDeadline(tracker.goal?.deadline?.slice(0, 10) ?? "");
+
     setError("");
   }, [tracker]);
 
   if (!isOpen) return null;
+
+  const handleGoalTypeChange = (type: GoalType) => {
+    setGoalType(type);
+    setGoalUnit(type === "duration" ? "days" : "problems");
+  };
 
   const handleSubmit = async (
     event: React.FormEvent<HTMLFormElement>,
@@ -63,6 +118,20 @@ const EditTracker = ({
       return;
     }
 
+    if (goalEnabled) {
+      const target = Number(goalTarget);
+
+      if (!Number.isInteger(target) || target < 1) {
+        setError("Goal target must be a positive whole number.");
+        return;
+      }
+
+      if (!goalUnit.trim()) {
+        setError("Please enter a goal unit.");
+        return;
+      }
+    }
+
     setIsSaving(true);
 
     try {
@@ -72,6 +141,17 @@ const EditTracker = ({
           name: name.trim(),
           description: description.trim(),
           color,
+
+          goal: goalEnabled
+            ? {
+                type: goalType,
+                target: Number(goalTarget),
+                unit: goalUnit.trim(),
+                startDate:
+                  tracker.goal?.startDate ?? getToday(),
+                ...(deadline && { deadline }),
+              }
+            : null,
         },
       });
 
@@ -87,12 +167,13 @@ const EditTracker = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-[#111113] p-6 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-zinc-800 bg-[#111113] p-6 shadow-2xl">
         <div className="mb-6 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold text-zinc-100">
               Edit tracker
             </h2>
+
             <p className="mt-1 text-sm text-zinc-500">
               Update your tracker details.
             </p>
@@ -109,24 +190,28 @@ const EditTracker = ({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Tracker name */}
           <div>
             <label className="mb-2 block text-sm text-zinc-300">
               Tracker name
             </label>
+
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
-              maxLength={40}
+              maxLength={50}
               required
               placeholder="e.g. DSA Practice"
               className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500"
             />
           </div>
 
+          {/* Description */}
           <div>
             <label className="mb-2 block text-sm text-zinc-300">
               Description
             </label>
+
             <textarea
               value={description}
               onChange={(event) => setDescription(event.target.value)}
@@ -137,6 +222,7 @@ const EditTracker = ({
             />
           </div>
 
+          {/* Color */}
           <div>
             <label className="mb-3 block text-sm text-zinc-300">
               Tracker color
@@ -160,10 +246,156 @@ const EditTracker = ({
             </div>
           </div>
 
+          {/* Goal setup */}
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50">
+            <button
+              type="button"
+              onClick={() => setGoalEnabled((previous) => !previous)}
+              className="flex w-full items-center justify-between p-4 text-left"
+            >
+              <div className="flex items-center gap-3">
+                <div className="rounded-lg bg-sky-500/10 p-2 text-sky-400">
+                  <Target size={19} />
+                </div>
+
+                <div>
+                  <p className="text-sm font-medium text-zinc-100">
+                    Goal settings
+                  </p>
+
+                  <p className="text-xs text-zinc-500">
+                    {goalEnabled
+                      ? "Goal is enabled"
+                      : "No goal configured"}
+                  </p>
+                </div>
+              </div>
+
+              {goalEnabled ? (
+                <ChevronUp size={18} className="text-zinc-400" />
+              ) : (
+                <ChevronDown size={18} className="text-zinc-400" />
+              )}
+            </button>
+
+            {goalEnabled && (
+              <div className="space-y-4 border-t border-zinc-800 p-4">
+                {/* Goal type */}
+                <div>
+                  <label className="mb-2 block text-sm text-zinc-400">
+                    Goal type
+                  </label>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleGoalTypeChange("quantity")
+                      }
+                      className={`rounded-lg border px-3 py-2.5 text-sm transition ${
+                        goalType === "quantity"
+                          ? "border-sky-500 bg-sky-500/10 text-sky-400"
+                          : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
+                      }`}
+                    >
+                      Quantity
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleGoalTypeChange("duration")
+                      }
+                      className={`rounded-lg border px-3 py-2.5 text-sm transition ${
+                        goalType === "duration"
+                          ? "border-sky-500 bg-sky-500/10 text-sky-400"
+                          : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
+                      }`}
+                    >
+                      Duration
+                    </button>
+                  </div>
+                </div>
+
+                {/* Target */}
+                <div>
+                  <label className="mb-2 block text-sm text-zinc-400">
+                    Target
+                  </label>
+
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    step={1}
+                    value={goalTarget}
+                    onChange={(event) =>
+                      setGoalTarget(event.target.value)
+                    }
+                    className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500"
+                  />
+                </div>
+
+                {/* Unit */}
+                <div>
+                  <label className="mb-2 block text-sm text-zinc-400">
+                    Unit
+                  </label>
+
+                  <input
+                    required
+                    disabled={goalType === "duration"}
+                    maxLength={30}
+                    value={goalUnit}
+                    onChange={(event) =>
+                      setGoalUnit(event.target.value)
+                    }
+                    placeholder="e.g. problems, books"
+                    className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500 disabled:cursor-not-allowed disabled:opacity-60"
+                  />
+                </div>
+
+                {/* Deadline */}
+                <div>
+                  <label className="mb-2 block text-sm text-zinc-400">
+                    Deadline
+                    <span className="ml-1 text-zinc-600">
+                      (optional)
+                    </span>
+                  </label>
+
+                  <input
+                    type="date"
+                    min={getToday()}
+                    value={deadline}
+                    onChange={(event) =>
+                      setDeadline(event.target.value)
+                    }
+                    className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-sm text-zinc-300 outline-none focus:border-sky-500"
+                  />
+                </div>
+
+                {/* Remove goal */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGoalEnabled(false);
+                    setDeadline("");
+                  }}
+                  className="inline-flex items-center gap-2 text-xs font-medium text-red-400 transition hover:text-red-300"
+                >
+                  <Trash2 size={14} />
+                  Remove goal
+                </button>
+              </div>
+            )}
+          </div>
+
           {error && (
             <p className="text-sm text-red-400">{error}</p>
           )}
 
+          {/* Actions */}
           <div className="flex justify-end gap-3 pt-2">
             <button
               type="button"
@@ -182,6 +414,7 @@ const EditTracker = ({
               {isSaving && (
                 <Loader2 size={15} className="animate-spin" />
               )}
+
               Save changes
             </button>
           </div>

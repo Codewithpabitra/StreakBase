@@ -7,15 +7,62 @@ export type TrackerColor =
   | "purple"
   | "pink";
 
+export type GoalType = "quantity" | "duration";
+
+export interface ITrackerGoal {
+  type: GoalType;
+  target: number;
+  unit: string;
+  startDate: Date;
+  deadline?: Date;
+}
+
 export interface ITracker extends Document {
   userId: mongoose.Types.ObjectId;
   name: string;
   description?: string;
   color: TrackerColor;
   isActive: boolean;
+  goal?: ITrackerGoal;
   createdAt: Date;
   updatedAt: Date;
 }
+
+const goalSchema = new Schema<ITrackerGoal>(
+  {
+    type: {
+      type: String,
+      enum: ["quantity", "duration"],
+      required: true,
+    },
+
+    target: {
+      type: Number,
+      required: true,
+      min: 1,
+    },
+
+    unit: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 30,
+    },
+
+    startDate: {
+      type: Date,
+      required: true,
+      default: Date.now,
+    },
+
+    deadline: {
+      type: Date,
+    },
+  },
+  {
+    _id: false,
+  },
+);
 
 const trackerSchema = new Schema<ITracker>(
   {
@@ -49,6 +96,11 @@ const trackerSchema = new Schema<ITracker>(
     isActive: {
       type: Boolean,
       default: true,
+    },
+
+    goal: {
+      type: goalSchema,
+      default: undefined,
     },
   },
   {

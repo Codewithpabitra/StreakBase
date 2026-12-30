@@ -22,9 +22,6 @@ export const createTracker = async (
   try {
     const validatedData = createTrackerSchema.parse(req.body);
 
-    console.log("Tracker request body:", req.body);
-    console.log("Validated tracker data:", validatedData);
-
     const tracker = await createTrackerService(
       req.session.userId!,
       {
@@ -32,8 +29,6 @@ export const createTracker = async (
         color: validatedData.color ?? "blue",
       },
     );
-
-    console.log("Created tracker color:", tracker.color);
 
     res.status(201).json({
       success: true,

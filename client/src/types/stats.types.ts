@@ -48,6 +48,18 @@ export interface StatsComparison {
   monthly: PeriodComparison;
 }
 
+export interface GoalProgress {
+  type: "quantity" | "duration";
+  target: number;
+  unit: string;
+  startDate: string;
+  deadline?: string;
+  current: number;
+  percentage: number;
+  remaining: number;
+  isCompleted: boolean;
+}
+
 export interface ContributionStats {
   year: number;
   totalContributions: number;
@@ -58,6 +70,7 @@ export interface ContributionStats {
   monthly: PeriodStats;
   monthlyTrend: MonthlyTrend[];
   comparison: StatsComparison;
+  goalProgress: GoalProgress | null;
 }
 
 export interface StatsResponse {

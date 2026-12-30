@@ -39,6 +39,22 @@ interface PeriodStats {
 const formatDate = (date: Date): string =>
   date.toISOString().slice(0, 10);
 
+// Get today's date using the India timezone.
+const getTodayInIndia = (): string => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+
+  const values = Object.fromEntries(
+    parts.map((part) => [part.type, part.value]),
+  );
+
+  return `${values.year}-${values.month}-${values.day}`;
+};
+
 const parseDate = (date: string): Date =>
   new Date(`${date}T00:00:00.000Z`);
 
@@ -199,7 +215,7 @@ export const getContributionStats = async (
   const tracker = await Tracker.findOne({
     _id: trackerId,
     userId,
-  }).select("_id");
+  }).select("_id goal");
 
   if (!tracker) {
     throw new Error("Tracker not found");
@@ -208,7 +224,8 @@ export const getContributionStats = async (
   const userObjectId = new mongoose.Types.ObjectId(userId);
   const trackerObjectId = new mongoose.Types.ObjectId(trackerId);
 
-  const today = formatDate(new Date());
+  // Use India-local date instead of UTC date.
+  const today = getTodayInIndia();
 
   const tasks = await DailyTask.find({
     userId: userObjectId,
@@ -254,6 +271,52 @@ export const getContributionStats = async (
       level: getContributionLevel(completionRate),
       completed: data.completedTasks > 0,
     });
+  }
+
+  // Calculate goal progress across all years.
+  let goalProgress = null;
+
+  if (tracker.goal) {
+    const goalStartDate = formatDate(
+      new Date(tracker.goal.startDate),
+    );
+
+    const goalDays = [...dailyMap.values()].filter(
+      (day) => day.date >= goalStartDate && day.date <= today,
+    );
+
+    const completedTasks = goalDays.reduce(
+      (sum, day) => sum + day.completedTasks,
+      0,
+    );
+
+    const completedDays = goalDays.filter(
+      (day) => day.completedTasks > 0,
+    ).length;
+
+    const current =
+      tracker.goal.type === "quantity"
+        ? completedTasks
+        : completedDays;
+
+    const percentage = Math.min(
+      100,
+      Math.round((current / tracker.goal.target) * 100),
+    );
+
+    goalProgress = {
+      type: tracker.goal.type,
+      target: tracker.goal.target,
+      unit: tracker.goal.unit,
+      startDate: goalStartDate,
+      deadline: tracker.goal.deadline
+        ? formatDate(new Date(tracker.goal.deadline))
+        : undefined,
+      current,
+      percentage,
+      remaining: Math.max(0, tracker.goal.target - current),
+      isCompleted: current >= tracker.goal.target,
+    };
   }
 
   const activeDates = [...dailyMap.values()]
@@ -378,6 +441,7 @@ export const getContributionStats = async (
     weekly,
     monthly,
     monthlyTrend,
+    goalProgress,
     comparison: {
       weekly: getComparison(weekly, previousWeekly),
       monthly: getComparison(monthly, previousMonthly),

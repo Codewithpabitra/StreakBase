@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
+
 import { useStats } from "../hooks/use-stats";
 import { useTrackers } from "../hooks/use-trackers";
+
 import type { TrackerColor } from "../types/tracker.types";
 
 interface ContributionHeatmapProps {
@@ -99,6 +101,10 @@ const ContributionHeatmap = ({
 
   const trackerColor: TrackerColor = selectedTracker?.color ?? "blue";
 
+  const goalStartDate = selectedTracker?.goal?.startDate
+    ? selectedTracker.goal.startDate.slice(0, 10)
+    : null;
+
   const weeks = useMemo(() => {
     const start = new Date(Date.UTC(year, 0, 1));
     const end = new Date(Date.UTC(year, 11, 31));
@@ -168,12 +174,12 @@ const ContributionHeatmap = ({
         <h3 className="font-semibold text-zinc-100">
           {stats?.totalContributions ?? 0} completed tasks
         </h3>
+
         <p className="mt-1 text-xs text-zinc-500">
           Daily activity · {year}
         </p>
       </div>
 
-      {/* Scrollable GitHub-style heatmap */}
       <div className="w-full overflow-x-auto pb-2">
         <div className="flex w-max gap-2">
           <div className="flex w-7 shrink-0 flex-col gap-[3px] pt-6 text-[10px] text-zinc-500">
@@ -201,13 +207,25 @@ const ContributionHeatmap = ({
                 {week.map((date) => {
                   const isCurrentYear = date.startsWith(String(year));
                   const isFuture = date > todayString;
-                  const contribution = contributionMap.get(date);
+                  const isBeforeGoal =
+                    goalStartDate !== null && date < goalStartDate;
 
+                  const contribution = contributionMap.get(date);
                   const level = contribution?.level ?? 0;
 
-                  if (!isCurrentYear || isFuture) {
+                  if (!isCurrentYear || isFuture || isBeforeGoal) {
                     return (
-                      <div key={date} className="h-3 w-3" />
+                      <div
+                        key={date}
+                        title={
+                          isBeforeGoal
+                            ? `${date}: Before goal started`
+                            : isFuture
+                              ? `${date}: Future date`
+                              : ""
+                        }
+                        className="h-3 w-3"
+                      />
                     );
                   }
 
@@ -232,9 +250,9 @@ const ContributionHeatmap = ({
         </div>
       </div>
 
-      {/* Legend */}
       <div className="mt-4 flex items-center justify-end gap-2 text-[10px] text-zinc-500 sm:text-xs">
         Less
+
         {[0, 1, 2, 3, 4].map((level) => (
           <div
             key={level}
@@ -244,6 +262,7 @@ const ContributionHeatmap = ({
             )}`}
           />
         ))}
+
         More
       </div>
     </section>
