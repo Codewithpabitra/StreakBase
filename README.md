@@ -1,6 +1,16 @@
-# <img src="client/public/images/logo.png" width="34" align="center" alt="StreakBase Logo" /> StreakBase
+<div align="center">
+  <h1>
+    <img
+      src="client/public/images/logo.png"
+      width="40"
+      alt="StreakBase Logo"
+      style="vertical-align: middle;"
+    />
+    <span style="vertical-align: middle;">StreakBase</span>
+  </h1>
 
-### Turn your daily effort into progress.
+  <p>Turn your daily effort into progress.</p>
+</div>
 
 <p align="center">
   <strong>Build better habits. Stay consistent. Visualize every small win.</strong>
