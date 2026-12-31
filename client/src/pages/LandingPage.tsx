@@ -24,6 +24,7 @@ import {
   FaLinkedin,
 } from "react-icons/fa6";
 import InstallPWA from "../components/InstallPWA";
+import NewYearInstallBadge from "../components/NewYearInstallBadge";
 
 const shareMessage =
   "I'm building consistency with StreakBase — a simple way to track my daily goals, build streaks, and visualize my progress. Small steps. Consistent progress. 🚀";
@@ -67,6 +68,7 @@ const LandingPage = () => {
   const [shareText, setShareText] = useState(shareMessage);
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [hint, setHint] = useState("");
 
   const websiteUrl =
     typeof window !== "undefined" ? window.location.origin : "";
@@ -82,47 +84,59 @@ const LandingPage = () => {
     );
   };
 
-  const shareOnLinkedIn = () => {
-    window.open(
-      `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
-      "_blank",
-      "noopener,noreferrer",
-    );
-  };
-
-  const shareOnInstagram = async () => {
-    try {
-      await navigator.clipboard.writeText(`${shareText}\n\n${websiteUrl}`);
-      setCopied(true);
-      window.open(
-        "https://www.instagram.com/",
-        "_blank",
-        "noopener,noreferrer",
-      );
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      window.open(
-        "https://www.instagram.com/",
-        "_blank",
-        "noopener,noreferrer",
-      );
-    }
-  };
+  const fullText = `${shareText}\n\n${websiteUrl}`;
 
   const copyShareText = async () => {
     try {
-      await navigator.clipboard.writeText(`${shareText}\n\n${websiteUrl}`);
+      await navigator.clipboard.writeText(fullText);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
+      return true;
     } catch {
-      setCopied(false);
+      setHint("Couldn't copy automatically. Please copy the text above.");
+      return false;
     }
   };
 
-  const closeMenu = () => {
-  console.log("Mobile menu closed");
-  setMenuOpen(false);
+  const copyAndOpen = (url: string, message: string) => {
+    const copying = copyShareText(); // start copying before the tab changes
+    window.open(url, "_blank", "noopener,noreferrer");
+    void copying.then((ok) => ok && setHint(message));
+  };
+
+  const shareOnLinkedIn = () =>
+    copyAndOpen(
+      `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(fullText)}`,
+      "Text copied. If LinkedIn's post box is empty, just paste it.",
+    );
+
+  const shareOnInstagram = async () => {
+  const isMobile = /android|iphone|ipad|ipod/i.test(navigator.userAgent);
+
+  if (!isMobile || !navigator.share) {
+    copyAndOpen(
+      "https://www.instagram.com/",
+      "Text copied! Create a post on Instagram and paste it as your caption.",
+    );
+    return;
+  }
+
+  void copyShareText(); // backup, in case Instagram drops the text
+
+  try {
+    await navigator.share({ text: fullText });
+    setHint("If the text didn't appear in Instagram, just paste it.");
+  } catch (error) {
+    if ((error as Error).name !== "AbortError") {
+      setHint("Couldn't open sharing. Paste the copied text in Instagram.");
+    }
+  }
 };
+
+  const closeMenu = () => {
+    console.log("Mobile menu closed");
+    setMenuOpen(false);
+  };
 
   return (
     <main className="min-h-screen bg-white pt-[76px] text-[#171717]">
@@ -212,7 +226,7 @@ const LandingPage = () => {
       </header>
 
       {/* HERO */}
-      <section className="isolate overflow-hidden px-5 pb-20 pt-18 sm:pt-20 lg:pb-28">
+      <section className="relative isolate overflow-hidden px-5 pb-20 pt-18 sm:pt-20 lg:pb-28">
         {/* Full-visibility background image */}
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[url('/images/hero-window.jpeg')] bg-cover bg-center bg-no-repeat opacity-90" />
 
@@ -273,6 +287,8 @@ const LandingPage = () => {
             </span>
           </div>
         </div>
+
+        <NewYearInstallBadge />
 
         {/* DASHBOARD PREVIEW */}
         <div className="relative mx-auto mt-10 max-w-6xl">
@@ -556,29 +572,50 @@ const LandingPage = () => {
             />
 
             <div className="mt-5 grid grid-cols-3 gap-3">
-              <button
-                onClick={shareOnLinkedIn}
-                className="flex flex-col items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-4 text-xs font-semibold text-zinc-700 transition hover:border-blue-300 hover:bg-blue-50"
-              >
-                <FaLinkedin size={22} className="text-[#0A66C2]" />
-                LinkedIn
-              </button>
-
-              <button
-                onClick={shareOnX}
-                className="flex flex-col items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-4 text-xs font-semibold text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-100"
-              >
-                <span className="text-xl font-bold">𝕏</span>X / Twitter
-              </button>
-
-              <button
-                onClick={shareOnInstagram}
-                className="flex flex-col items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-4 text-xs font-semibold text-zinc-700 transition hover:border-pink-300 hover:bg-pink-50"
-              >
-                <FaInstagram size={22} className="text-pink-600" />
-                Instagram
-              </button>
+              {[
+                {
+                  label: "LinkedIn",
+                  onClick: shareOnLinkedIn,
+                  icon: <FaLinkedin size={20} />,
+                  color: "bg-blue-100 text-[#0A66C2]",
+                },
+                {
+                  label: "X / Twitter",
+                  onClick: shareOnX,
+                  icon: <span className="text-lg font-bold">𝕏</span>,
+                  color: "bg-zinc-100 text-zinc-900",
+                },
+                {
+                  label: "Instagram",
+                  onClick: shareOnInstagram,
+                  icon: <FaInstagram size={20} />,
+                  color: "bg-pink-100 text-pink-600",
+                },
+              ].map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={item.onClick}
+                  className="group flex flex-col items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-2 py-4 text-[11px] font-semibold text-zinc-700 transition hover:-translate-y-0.5 hover:shadow-md active:scale-95 sm:text-xs"
+                >
+                  <span
+                    className={`flex h-11 w-11 items-center justify-center rounded-full transition group-hover:rotate-6 group-hover:scale-110 ${item.color}`}
+                  >
+                    {item.icon}
+                  </span>
+                  {item.label}
+                </button>
+              ))}
             </div>
+
+            {hint && (
+              <p
+                role="status"
+                className="mt-3 rounded-xl bg-blue-50 px-3 py-2 text-center text-xs text-blue-700"
+              >
+                {hint}
+              </p>
+            )}
 
             <button
               onClick={copyShareText}
@@ -598,7 +635,7 @@ const LandingPage = () => {
 
       {/* FINAL CTA */}
       <section className="px-5 pb-24">
-        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[32px] bg-[#111827] px-6 py-16 text-center text-white sm:px-12 sm:py-20">
+        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-4xl bg-[#111827] px-6 py-16 text-center text-white sm:px-12 sm:py-20">
           <div className="pointer-events-none absolute -right-20 -top-40 h-96 w-96 rounded-full bg-blue-500/20 blur-[100px]" />
           <div className="pointer-events-none absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-indigo-500/20 blur-[100px]" />
 
