@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -12,7 +11,7 @@ import {
   Flame,
   Menu,
   MousePointer2,
-//   ShieldCheck,
+  //   ShieldCheck,
   Sparkles,
   Target,
   TrendingUp,
@@ -24,6 +23,7 @@ import {
   FaInstagram,
   FaLinkedin,
 } from "react-icons/fa6";
+import InstallPWA from "../components/InstallPWA";
 
 const shareMessage =
   "I'm building consistency with StreakBase — a simple way to track my daily goals, build streaks, and visualize my progress. Small steps. Consistent progress. 🚀";
@@ -92,9 +92,7 @@ const LandingPage = () => {
 
   const shareOnInstagram = async () => {
     try {
-      await navigator.clipboard.writeText(
-        `${shareText}\n\n${websiteUrl}`,
-      );
+      await navigator.clipboard.writeText(`${shareText}\n\n${websiteUrl}`);
       setCopied(true);
       window.open(
         "https://www.instagram.com/",
@@ -113,9 +111,7 @@ const LandingPage = () => {
 
   const copyShareText = async () => {
     try {
-      await navigator.clipboard.writeText(
-        `${shareText}\n\n${websiteUrl}`,
-      );
+      await navigator.clipboard.writeText(`${shareText}\n\n${websiteUrl}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -123,7 +119,10 @@ const LandingPage = () => {
     }
   };
 
-  const closeMenu = () => setMenuOpen(false);
+  const closeMenu = () => {
+  console.log("Mobile menu closed");
+  setMenuOpen(false);
+};
 
   return (
     <main className="min-h-screen bg-white pt-[76px] text-[#171717]">
@@ -140,9 +139,7 @@ const LandingPage = () => {
               alt="StreakBase"
               className="h-9 w-9 object-contain rounded-lg"
             />
-            <span className="text-xl font-bold tracking-tight">
-              StreakBase
-            </span>
+            <span className="text-xl font-bold tracking-tight">StreakBase</span>
           </Link>
 
           <div className="hidden items-center gap-9 text-sm font-medium text-zinc-600 md:flex">
@@ -158,6 +155,8 @@ const LandingPage = () => {
           </div>
 
           <div className="hidden items-center gap-5 md:flex">
+            <InstallPWA />
+
             <Link
               to="/login"
               className="text-sm font-semibold text-zinc-700 transition hover:text-black"
@@ -185,10 +184,21 @@ const LandingPage = () => {
         {menuOpen && (
           <div className="border-t border-zinc-100 bg-white px-5 py-5 md:hidden">
             <div className="flex flex-col gap-5 text-sm font-medium">
-              <a href="#features" onClick={closeMenu}>Features</a>
-              <a href="#how-it-works" onClick={closeMenu}>How it works</a>
-              <a href="#share" onClick={closeMenu}>Share progress</a>
-              <Link to="/login" onClick={closeMenu}>Log in</Link>
+              <a href="#features" onClick={closeMenu}>
+                Features
+              </a>
+              <a href="#how-it-works" onClick={closeMenu}>
+                How it works
+              </a>
+              <a href="#share" onClick={closeMenu}>
+                Share progress
+              </a>
+              <div onClick={(event) => event.stopPropagation()}>
+                <InstallPWA />
+              </div>
+              <Link to="/login" onClick={closeMenu}>
+                Log in
+              </Link>
               <Link
                 to="/register"
                 onClick={closeMenu}
@@ -204,80 +214,75 @@ const LandingPage = () => {
       {/* HERO */}
       <section className="isolate overflow-hidden px-5 pb-20 pt-18 sm:pt-20 lg:pb-28">
         {/* Full-visibility background image */}
-  <div
-    className="pointer-events-none absolute inset-0 -z-10 bg-[url('/images/hero-window.jpeg')] bg-cover bg-center bg-no-repeat opacity-90"
-  />
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-[url('/images/hero-window.jpeg')] bg-cover bg-center bg-no-repeat opacity-90" />
 
-  {/* Soft gradient for text readability */}
-  <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-white/15 via-transparent to-white/70" />
+        {/* Soft gradient for text readability */}
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-white/15 via-transparent to-white/70" />
 
-  {/* Blue ambient glow */}
-  <div className="pointer-events-none absolute left-1/2 top-10 -z-10 h-[450px] w-[900px] -translate-x-1/2 rounded-full bg-blue-100/20 blur-[120px]" />
+        {/* Blue ambient glow */}
+        <div className="pointer-events-none absolute left-1/2 top-10 -z-10 h-112.5 w-225 -translate-x-1/2 rounded-full bg-blue-100/20 blur-[120px]" />
 
-  <div className="relative mx-auto max-w-5xl text-center">
+        <div className="relative mx-auto max-w-5xl text-center">
+          <h1 className="mx-auto max-w-4xl text-4xl font-bold leading-[1.08] tracking-[-0.055em] text-zinc-950 sm:text-6xl lg:text-[76px]">
+            Turn your{" "}
+            <img
+              src="/images/logo.png"
+              alt="StreakBase"
+              className="inline h-9 w-9 rotate-15 rounded-lg object-contain sm:h-13 sm:w-13"
+            />{" "}
+            daily
+            <br />
+            effort into progress.
+          </h1>
 
-    <h1 className="mx-auto max-w-4xl text-4xl font-bold leading-[1.08] tracking-[-0.055em] text-zinc-950 sm:text-6xl lg:text-[76px]">
-      Turn your{" "}
-      <img
-        src="/images/logo.png"
-        alt="StreakBase"
-        className="inline h-9 w-9 rotate-15 rounded-lg object-contain sm:h-13 sm:w-13"
-      />{" "}
-      daily
-      <br />
-      effort into progress.
-    </h1>
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-zinc-700 sm:mt-7 sm:text-lg sm:leading-8">
+            Build better habits, stay consistent, and visualize every small win.
+            One day at a time, one streak at a time.
+          </p>
 
-    <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-zinc-700 sm:mt-7 sm:text-lg sm:leading-8">
-      Build better habits, stay consistent, and visualize every
-      small win. One day at a time, one streak at a time.
-    </p>
+          <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Link
+              to="/register"
+              className="inline-flex items-center gap-1 rounded-xl bg-linear-to-b from-blue-400 via-blue-500 to-blue-600 px-4 py-3 text-xs font-semibold text-white shadow-lg shadow-blue-500/20 transition hover:-translate-y-0.5 sm:text-sm"
+            >
+              Start building consistency
+              <ArrowRight size={16} />
+            </Link>
 
-    <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-      <Link
-        to="/register"
-        className="inline-flex items-center gap-1 rounded-xl bg-linear-to-b from-blue-400 via-blue-500 to-blue-600 px-4 py-3 text-xs font-semibold text-white shadow-lg shadow-blue-500/20 transition hover:-translate-y-0.5 sm:text-sm"
-      >
-        Start building consistency
-        <ArrowRight size={16} />
-      </Link>
+            <a
+              href="#how-it-works"
+              className="inline-flex items-center gap-1 rounded-xl border border-white/70 bg-white/70 px-4 py-3 text-xs font-semibold text-zinc-900 shadow-sm backdrop-blur-md transition hover:bg-white sm:text-sm"
+            >
+              Explore how it works
+              <ChevronRight size={16} />
+            </a>
+          </div>
 
-      <a
-        href="#how-it-works"
-        className="inline-flex items-center gap-1 rounded-xl border border-white/70 bg-white/70 px-4 py-3 text-xs font-semibold text-zinc-900 shadow-sm backdrop-blur-md transition hover:bg-white sm:text-sm"
-      >
-        Explore how it works
-        <ChevronRight size={16} />
-      </a>
-    </div>
-
-    <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-zinc-700">
-      <span className="flex items-center gap-1.5">
-        <Check size={14} className="text-emerald-600" />
-        Free to get started
-      </span>
-      <span className="flex items-center gap-1.5">
-        <Check size={14} className="text-emerald-600" />
-        Track your own goals
-      </span>
-      <span className="flex items-center gap-1.5">
-        <Check size={14} className="text-emerald-600" />
-        Visualize your journey
-      </span>
-    </div>
-
-  </div>
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-zinc-700">
+            <span className="flex items-center gap-1.5">
+              <Check size={14} className="text-emerald-600" />
+              Free to get started
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Check size={14} className="text-emerald-600" />
+              Track your own goals
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Check size={14} className="text-emerald-600" />
+              Visualize your journey
+            </span>
+          </div>
+        </div>
 
         {/* DASHBOARD PREVIEW */}
         <div className="relative mx-auto mt-10 max-w-6xl">
-            <div className="mt-15  overflow-hidden rounded-3xl border border-zinc-200 bg-white p-3 shadow-xl shadow-zinc-900/5">
+          <div className="mt-15  overflow-hidden rounded-3xl border border-zinc-200 bg-white p-3 shadow-xl shadow-zinc-900/5">
             <img
               src="/images/dashboard.png"
               alt="StreakBase workspace"
               className="w-full rounded-2xl"
             />
           </div>
-       
 
           <div className="absolute -bottom-9 -right-3 hidden w-[34%] overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl shadow-zinc-900/15 sm:block lg:-right-8">
             <img
@@ -318,8 +323,8 @@ const LandingPage = () => {
               Make progress a habit.
             </h2>
             <p className="mt-5 leading-7 text-zinc-500">
-              Less overthinking. More doing. StreakBase gives you a
-              simple space to focus on what matters and keep showing up.
+              Less overthinking. More doing. StreakBase gives you a simple space
+              to focus on what matters and keep showing up.
             </p>
           </div>
 
@@ -363,8 +368,8 @@ const LandingPage = () => {
                   Your year, at a glance.
                 </h3>
                 <p className="mt-3 text-sm leading-7 text-zinc-500">
-                  Every square tells a story. See your daily effort
-                  transform into a beautiful yearly contribution graph.
+                  Every square tells a story. See your daily effort transform
+                  into a beautiful yearly contribution graph.
                 </p>
               </div>
 
@@ -384,8 +389,8 @@ const LandingPage = () => {
                   Don't break the chain.
                 </h3>
                 <p className="mt-3 text-sm leading-7 text-zinc-400">
-                  Small wins compound. Keep your streak alive and
-                  challenge yourself to show up every day.
+                  Small wins compound. Keep your streak alive and challenge
+                  yourself to show up every day.
                 </p>
               </div>
 
@@ -500,9 +505,8 @@ const LandingPage = () => {
               <span className="text-blue-600">Your story.</span>
             </h2>
             <p className="mt-6 max-w-lg leading-8 text-zinc-500">
-              Every milestone deserves to be celebrated. Share your
-              journey with your community and inspire someone else to
-              start showing up.
+              Every milestone deserves to be celebrated. Share your journey with
+              your community and inspire someone else to start showing up.
             </p>
 
             <div className="mt-9 flex items-center gap-3">
@@ -564,8 +568,7 @@ const LandingPage = () => {
                 onClick={shareOnX}
                 className="flex flex-col items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-4 text-xs font-semibold text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-100"
               >
-                <span className="text-xl font-bold">𝕏</span>
-                X / Twitter
+                <span className="text-xl font-bold">𝕏</span>X / Twitter
               </button>
 
               <button
@@ -586,8 +589,8 @@ const LandingPage = () => {
             </button>
 
             <p className="mt-4 text-center text-[11px] leading-5 text-zinc-400">
-              Instagram requires you to paste your caption manually.
-              You control what gets published.
+              Instagram requires you to paste your caption manually. You control
+              what gets published.
             </p>
           </div>
         </div>
@@ -609,8 +612,8 @@ const LandingPage = () => {
             </h2>
 
             <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-zinc-400 sm:text-base">
-              Stop waiting for the perfect moment. Start small, stay
-              consistent, and make your progress visible.
+              Stop waiting for the perfect moment. Start small, stay consistent,
+              and make your progress visible.
             </p>
 
             <Link
@@ -645,31 +648,43 @@ const LandingPage = () => {
               </Link>
 
               <p className="mt-4 max-w-sm text-sm leading-7 text-zinc-500">
-                A simple space to build better habits, track your
-                progress, and become more consistent every day.
+                A simple space to build better habits, track your progress, and
+                become more consistent every day.
               </p>
             </div>
 
             <div>
               <h4 className="text-sm font-bold">Explore</h4>
               <div className="mt-5 flex flex-col gap-3 text-sm text-zinc-500">
-                <a href="#features" className="hover:text-blue-600">Features</a>
-                <a href="#how-it-works" className="hover:text-blue-600">How it works</a>
-                <a href="#share" className="hover:text-blue-600">Share progress</a>
+                <a href="#features" className="hover:text-blue-600">
+                  Features
+                </a>
+                <a href="#how-it-works" className="hover:text-blue-600">
+                  How it works
+                </a>
+                <a href="#share" className="hover:text-blue-600">
+                  Share progress
+                </a>
               </div>
             </div>
 
             <div>
               <h4 className="text-sm font-bold">Get started</h4>
               <div className="mt-5 flex flex-col gap-3 text-sm text-zinc-500">
-                <Link to="/register" className="hover:text-blue-600">Create account</Link>
-                <Link to="/login" className="hover:text-blue-600">Log in</Link>
+                <Link to="/register" className="hover:text-blue-600">
+                  Create account
+                </Link>
+                <Link to="/login" className="hover:text-blue-600">
+                  Log in
+                </Link>
               </div>
             </div>
           </div>
 
           <div className="mt-12 flex flex-col justify-between gap-4 border-t border-zinc-200 pt-7 text-xs text-zinc-400 sm:flex-row">
-            <p>© {new Date().getFullYear()} StreakBase. Built for consistency.</p>
+            <p>
+              © {new Date().getFullYear()} StreakBase. Built for consistency.
+            </p>
             <p>Small steps. Consistent progress.</p>
           </div>
         </div>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://streak-base-liard.vercel.app/sitemap.xml

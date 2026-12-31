@@ -2,27 +2,81 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/images/logo.png" />
-    <link rel="apple-touch-icon" href="/images/logo.png" />
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#fafbff" />
+
+    <!-- Primary SEO -->
+    <title>StreakBase — Build Consistency, Track Your Goals</title>
+
     <meta
       name="description"
-      content="StreakBase helps you build better habits, stay consistent, track your daily progress, and visualize every small win."
+      content="Build better habits with StreakBase. Set goals, track daily tasks, monitor your progress, and stay consistent every day."
     />
+
+    <meta name="robots" content="index, follow" />
+
+    <!-- Canonical URL -->
+    <link
+      rel="canonical"
+      href="https://streak-base-liard.vercel.app/"
+    />
+
+    <!-- Icons -->
+    <link rel="icon" type="image/png" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" href="/pwa-192x192.png" />
+
+    <!-- PWA -->
+    <meta name="theme-color" content="#09090b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="StreakBase" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="StreakBase" />
     <meta
       property="og:title"
-      content="StreakBase — Turn Daily Effort Into Progress"
+      content="StreakBase — Build Consistency, Track Your Goals"
     />
     <meta
       property="og:description"
-      content="Build better habits. Stay consistent. Visualize every small win."
+      content="Set goals, track daily tasks, build habits, and visualize your progress with StreakBase."
     />
-    <meta property="og:image" content="/images/logo.png" />
-    <title>StreakBase | Build Consistency, One Day at a Time</title>
+    <meta
+      property="og:url"
+      content="https://streak-base-liard.vercel.app/"
+    />
+    <meta
+      property="og:image"
+      content="https://streak-base-liard.vercel.app/images/logo.png"
+    />
+    <meta property="og:image:alt" content="StreakBase application logo" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="StreakBase — Build Consistency, Track Your Goals"
+    />
+    <meta
+      name="twitter:description"
+      content="Build better habits. Track your goals. Make every day count."
+    />
+    <meta
+      name="twitter:image"
+      content="https://streak-base-liard.vercel.app/images/logo.png"
+    />
+
+    <title>StreakBase — Build Consistency, Track Your Goals</title>
   </head>
+
   <body>
     <div id="root"></div>
+
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
