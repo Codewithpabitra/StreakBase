@@ -1,7 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Download } from "lucide-react";
-import { getInstallPrompt, clearInstallPrompt } from "../lib/pwa-install";
+import {
+  getInstallPrompt,
+  clearInstallPrompt,
+  subscribeToInstallPrompt,
+} from "../lib/pwa-install";
 
 const isStandalone = () =>
   window.matchMedia("(display-mode: standalone)").matches ||
@@ -14,6 +18,23 @@ const isIOSDevice = () =>
 
 const InstallPWA = () => {
   const [showHelp, setShowHelp] = useState(false);
+  const [preparing, setPreparing] = useState(
+    () => !getInstallPrompt() && !isIOSDevice(),
+  );
+
+  useEffect(() => {
+    // Stop waiting after 5s, so the button never stays stuck
+    const timer = window.setTimeout(() => setPreparing(false), 5000);
+
+    const unsubscribe = subscribeToInstallPrompt((prompt) => {
+      if (prompt) setPreparing(false);
+    });
+
+    return () => {
+      window.clearTimeout(timer);
+      unsubscribe();
+    };
+  }, []);
 
   const handleInstall = async () => {
     const prompt = getInstallPrompt();
@@ -41,15 +62,16 @@ const InstallPWA = () => {
       <button
         type="button"
         onClick={handleInstall}
-        className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100"
+        disabled={preparing}
+        className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100 disabled:cursor-wait disabled:opacity-60"
       >
         <Download size={16} />
-        Install app
+        {preparing ? "Getting ready…" : "Install app"}
       </button>
 
       {showHelp &&
         createPortal(
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 px-5 backdrop-blur-sm">
+          <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/50 px-5 backdrop-blur-sm">
             <div
               role="dialog"
               aria-modal="true"
