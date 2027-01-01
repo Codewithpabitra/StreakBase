@@ -10,6 +10,7 @@ import dailyEntryRoutes from "./routes/daily-entry.routes.js";
 import statsRoutes from "./routes/stats.routes.js";
 import dailyTaskRoutes from "./routes/daily-task.routes.js";
 import memoryRoutes from "./routes/memory.routes.js";
+import communityRoutes from "./routes/community.routes.js";
 
 import passport from "./config/passport.js";
 
@@ -36,6 +37,7 @@ app.use("/api/entries", dailyEntryRoutes);
 app.use("/api/stats", statsRoutes);
 app.use("/api/tasks", dailyTaskRoutes);
 app.use("/api/memories", memoryRoutes);
+app.use("/api/community", communityRoutes);
 
 
 // Health check

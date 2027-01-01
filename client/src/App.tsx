@@ -11,6 +11,8 @@ import NotFoundPage from "./pages/NotFoundPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import PublicRoute from "./components/PublicRoute";
 import MemoriesPage from "./pages/MemoriesPage";
+import CommunityPage from './pages/CommunityPage';
+import ProfilePage from './pages/ProfilePage';
 
 function App() {
   return (
@@ -27,6 +29,8 @@ function App() {
         <Route path="/insights" element={<InsightsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/memories" element={<MemoriesPage />} />
+        <Route path="/community" element={<CommunityPage />} />
+<Route path="/community/u/:id" element={<ProfilePage />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

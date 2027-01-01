@@ -6,6 +6,7 @@ import {
   Sparkles,
   ChartLine,
   Images,
+  Users,
 } from "lucide-react";
 
 import { Link } from "react-router-dom";
@@ -55,6 +56,14 @@ const DashboardPage = () => {
               className="rounded-lg border border-zinc-800 p-2.5 text-zinc-400 transition hover:border-zinc-700 hover:bg-zinc-900 hover:text-pink-400"
             >
               <Images size={17} />
+            </Link>
+            <Link
+              to="/community"
+              aria-label="Community"
+              title="Community"
+              className="rounded-lg border border-zinc-800 p-2.5 text-zinc-400 hover:text-emerald-400"
+            >
+              <Users size={17} />
             </Link>
 
             <Link

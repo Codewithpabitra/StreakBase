@@ -40,7 +40,7 @@ const formatDate = (date: Date): string =>
   date.toISOString().slice(0, 10);
 
 // Get today's date using the India timezone.
-const getTodayInIndia = (): string => {
+export const getTodayInIndia = (): string => {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
     year: "numeric",
@@ -58,7 +58,7 @@ const getTodayInIndia = (): string => {
 const parseDate = (date: string): Date =>
   new Date(`${date}T00:00:00.000Z`);
 
-const addDays = (date: string, days: number): string => {
+export const addDays = (date: string, days: number): string => {
   const result = parseDate(date);
   result.setUTCDate(result.getUTCDate() + days);
   return formatDate(result);
@@ -152,7 +152,7 @@ const getPeriodStats = (
   };
 };
 
-const getLongestStreak = (activeDates: string[]): number => {
+export const getLongestStreak = (activeDates: string[]): number => {
   let longestStreak = 0;
   let currentStreak = 0;
   let previousDate: string | null = null;
@@ -171,7 +171,7 @@ const getLongestStreak = (activeDates: string[]): number => {
   return longestStreak;
 };
 
-const getCurrentStreak = (
+export const getCurrentStreak = (
   activeDates: Set<string>,
   today: string,
 ): number => {

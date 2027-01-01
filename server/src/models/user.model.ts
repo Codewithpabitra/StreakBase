@@ -7,6 +7,7 @@ export interface IUser extends Document {
   googleId?: string;
   isEmailVerified: boolean;
   timezone: string;
+  communityJoinedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -48,6 +49,11 @@ const userSchema = new Schema<IUser>(
     timezone: {
       type: String,
       default: "Asia/Kolkata",
+    },
+
+    communityJoinedAt: {
+      type: Date,
+      default: null,
     },
   },
   {

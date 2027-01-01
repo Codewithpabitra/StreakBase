@@ -23,6 +23,7 @@ export interface ITracker extends Document {
   description?: string;
   color: TrackerColor;
   isActive: boolean;
+  isPublic: boolean;
   goal?: ITrackerGoal;
   createdAt: Date;
   updatedAt: Date;
@@ -96,6 +97,11 @@ const trackerSchema = new Schema<ITracker>(
     isActive: {
       type: Boolean,
       default: true,
+    },
+
+    isPublic: {
+      type: Boolean,
+      default: false,
     },
 
     goal: {
