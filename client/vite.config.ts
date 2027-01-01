@@ -53,6 +53,12 @@ export default defineConfig({
             purpose: "any",
           },
         ],
+        related_applications: [
+          {
+            platform: "webapp",
+            url: "https://streak-base-liard.vercel.app/manifest.webmanifest",
+          },
+        ],
       },
     }),
   ],

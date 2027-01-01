@@ -18,6 +18,7 @@ const isIOSDevice = () =>
 
 const InstallPWA = () => {
   const [showHelp, setShowHelp] = useState(false);
+  const [installed, setInstalled] = useState(isStandalone);
   const [preparing, setPreparing] = useState(
     () => !getInstallPrompt() && !isIOSDevice(),
   );
@@ -30,9 +31,27 @@ const InstallPWA = () => {
       if (prompt) setPreparing(false);
     });
 
+    const markInstalled = () => {
+      setInstalled(true);
+      setShowHelp(false);
+    };
+    window.addEventListener("appinstalled", markInstalled);
+
+    // Detects an existing install when browsing in a normal tab
+    const nav = navigator as Navigator & {
+      getInstalledRelatedApps?: () => Promise<unknown[]>;
+    };
+    nav
+      .getInstalledRelatedApps?.()
+      .then((apps) => {
+        if (apps.length > 0) markInstalled();
+      })
+      .catch(() => {});
+
     return () => {
       window.clearTimeout(timer);
       unsubscribe();
+      window.removeEventListener("appinstalled", markInstalled);
     };
   }, []);
 
@@ -55,7 +74,7 @@ const InstallPWA = () => {
     }
   };
 
-  if (isStandalone()) return null;
+  if (installed) return null;
 
   return (
     <>

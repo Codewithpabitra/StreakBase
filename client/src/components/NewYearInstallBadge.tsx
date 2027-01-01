@@ -1,20 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 import InstallPWA from "./InstallPWA";
 
-const isStandalone = () =>
-  window.matchMedia("(display-mode: standalone)").matches ||
-  (window.navigator as Navigator & { standalone?: boolean })
-    .standalone === true;
-
 const NewYearInstallBadge = () => {
-  const [visible, setVisible] = useState(() => !isStandalone());
-
-  useEffect(() => {
-    const hide = () => setVisible(false);
-    window.addEventListener("appinstalled", hide);
-    return () => window.removeEventListener("appinstalled", hide);
-  }, []);
+  const [visible, setVisible] = useState(true);
 
   if (!visible) return null;
 
@@ -34,11 +23,13 @@ const NewYearInstallBadge = () => {
       <p className="mt-2 text-sm font-bold text-zinc-900">
         Happy New Year 2027!
       </p>
-      <p className="mb-4 mt-2 text-xs leading-5 text-zinc-600">
+      <p className="mt-2 text-xs leading-5 text-zinc-600">
         New year, new streak. Start small and keep showing up ✨
       </p>
 
-      <InstallPWA />
+      <div className="mt-4 empty:hidden">
+        <InstallPWA />
+      </div>
     </aside>
   );
 };
