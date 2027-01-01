@@ -361,6 +361,7 @@ The intended production deployment architecture is:
 - [x] Test tracker and activity APIs.
 - [x] Test mobile responsiveness.
 - [x] Verify user data isolation.
+- [x] Add PWA Installation for Desktop and Mobile.
 
 ---
 
