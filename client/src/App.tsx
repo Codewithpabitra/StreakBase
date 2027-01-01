@@ -10,6 +10,7 @@ import NotFoundPage from "./pages/NotFoundPage";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import PublicRoute from "./components/PublicRoute";
+import MemoriesPage from "./pages/MemoriesPage";
 
 function App() {
   return (
@@ -25,6 +26,7 @@ function App() {
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/insights" element={<InsightsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/memories" element={<MemoriesPage />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

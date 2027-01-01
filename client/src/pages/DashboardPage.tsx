@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Sparkles,
   ChartLine,
+  Images,
 } from "lucide-react";
 
 import { Link } from "react-router-dom";
@@ -47,6 +48,15 @@ const DashboardPage = () => {
           </Link>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              to="/memories"
+              aria-label="Memories"
+              title="Memories"
+              className="rounded-lg border border-zinc-800 p-2.5 text-zinc-400 transition hover:border-zinc-700 hover:bg-zinc-900 hover:text-pink-400"
+            >
+              <Images size={17} />
+            </Link>
+
             <Link
               to="/insights"
               aria-label="Insights"
