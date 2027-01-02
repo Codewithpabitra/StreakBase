@@ -98,9 +98,9 @@ const comment = (c: Comment) => (
   return (
     <article className={`rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm transition hover:shadow-xl hover:shadow-zinc-900/5 ${removing.isPending ? "opacity-50" : ""}`}>
       <div className="flex items-center gap-3">
-        <Avatar name={post.author.name} />
+        <Avatar name={post.author.name} src={post.author.avatarUrl} />
         <div>
-          <UserName id={post.author.id} name={post.author.name} />
+          <UserName id={post.author.id} name={post.author.name} avatarUrl={post.author.avatarUrl} />
           <p className="text-xs text-zinc-400">
             {new Date(post.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
           </p>
