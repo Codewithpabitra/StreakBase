@@ -9,6 +9,7 @@ import {
   getMemories,
   type Memory,
 } from "../lib/memories-api";
+import CameraCapture from "../components/CameraCapture";
 
 const today = () => new Date().toLocaleDateString("en-CA");
 
@@ -31,6 +32,7 @@ const MemoriesPage = () => {
   const [caption, setCaption] = useState("");
   const [date, setDate] = useState(today);
   const [selected, setSelected] = useState<Memory | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
 
   const {
     data = [],
@@ -105,21 +107,43 @@ const MemoriesPage = () => {
             onChange={(e) => setDate(e.target.value)}
             className={field}
           />
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-linear-to-r from-pink-600 to-violet-600 p-3 text-sm font-semibold text-white transition hover:scale-[1.02] active:scale-95">
-            <Camera size={18} />
-            {add.isPending ? "Saving your moment…" : "Add a photo"}
-            <input
-              type="file"
-              accept="image/*"
-              className="sr-only"
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setCameraOpen(true)}
               disabled={!date || add.isPending}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) add.mutate(file);
-                e.target.value = "";
-              }}
+              className="flex items-center justify-center gap-2 rounded-2xl bg-linear-to-r from-pink-600 to-violet-600 p-3 text-sm font-semibold text-white transition active:scale-95 disabled:opacity-60"
+            >
+              <Camera size={18} /> Camera
+            </button>
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-pink-300 bg-pink-50 p-3 text-sm font-semibold text-pink-700 transition active:scale-95">
+              🖼️ Gallery
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                disabled={!date || add.isPending}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) add.mutate(file);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          </div>
+
+          {add.isPending && (
+            <p className="text-center text-xs text-zinc-600">
+              Saving your moment… ✨
+            </p>
+          )}
+
+          {cameraOpen && (
+            <CameraCapture
+              onCapture={(file) => add.mutate(file)}
+              onClose={() => setCameraOpen(false)}
             />
-          </label>
+          )}
           {(add.error || remove.error) && (
             <p className="text-center text-xs text-red-600">
               {(add.error ?? remove.error)?.message}
