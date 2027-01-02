@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Flag, Loader2, MessageCircle, Send, Trash2 } from "lucide-react";
 import { community } from "../services/community.service";
+import UserName, { Avatar } from "./UserName";
 
 type Person = { id: string; name: string };
 type Comment = { id: string; parentId: string | null; text: string; author: Person; mine: boolean };
@@ -15,73 +16,106 @@ export const useAction = () => {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ([method, url, data]: [string, string, object?]) => community(method, url, data),
+    // returning the promise keeps the loader on until fresh data arrives
     onSuccess: () => client.invalidateQueries({ queryKey: ["community"] }),
-    onError: () => alert("That didn't work. Please try again."),
+    onError: (e: any) => alert(e.response?.data?.message ?? "That didn't work. Please try again."),
   });
 };
 
+const Spinner = () => <Loader2 size={15} className="animate-spin" />;
+
 const PostCard = ({ post }: { post: Post }) => {
-  const action = useAction();
+  const reaction = useAction();
+  const commenting = useAction();
+  const removing = useAction();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const url = `/posts/${post.id}`;
 
   const send = () => {
-    if (!text.trim() || action.isPending) return;
-    action.mutate(["post", `${url}/comments`, { text, parentId: replyTo?.id }], {
+    if (!text.trim() || commenting.isPending) return;
+    commenting.mutate(["post", `${url}/comments`, { text, parentId: replyTo?.id }], {
       onSuccess: () => { setText(""); setReplyTo(null); },
     });
   };
 
   const comment = (c: Comment) => (
-    <div key={c.id} className="text-sm">
-      <Link to={`/community/u/${c.author.id}`} className="font-semibold text-sky-400">{c.author.name}</Link>{" "}
-      <span className="wrap-break-word text-zinc-300">{c.text}</span>
-      <div className="flex gap-3 text-xs text-zinc-500">
-        {!c.parentId && <button onClick={() => setReplyTo(c)}>Reply</button>}
-        {c.mine && <button onClick={() => confirm("Delete comment?") && action.mutate(["delete", `${url}/comments/${c.id}`])}>Delete</button>}
+    <div key={c.id} className="rounded-2xl bg-[#fafafa] px-4 py-3">
+      <UserName id={c.author.id} name={c.author.name} />
+      <p className="wrap-break-word text-sm leading-6 text-zinc-700">{c.text}</p>
+      <div className="mt-1 flex gap-3 text-xs font-semibold text-zinc-400">
+        {!c.parentId && <button onClick={() => setReplyTo(c)} className="hover:text-blue-600">Reply</button>}
+        {c.mine && (
+          <button disabled={removing.isPending} className="hover:text-red-600"
+            onClick={() => confirm("Delete comment?") && removing.mutate(["delete", `${url}/comments/${c.id}`])}>
+            Delete
+          </button>
+        )}
       </div>
     </div>
   );
 
   return (
-    <article className="rounded-2xl border border-zinc-800 bg-[#111113] p-5">
-      <div className="flex justify-between text-sm">
-        <Link to={`/community/u/${post.author.id}`} className="font-semibold text-zinc-100">{post.author.name}</Link>
-        <span className="text-xs text-zinc-500">{new Date(post.createdAt).toLocaleDateString()}</span>
-      </div>
-      <p className="my-3 whitespace-pre-wrap wrap-break-word text-sm leading-6 text-zinc-300">{post.text}</p>
-      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-        {post.reactions.map((r) => (
-          <button key={r.emoji} aria-pressed={r.mine}
-            onClick={() => action.mutate(["put", `${url}/reactions`, { emoji: r.emoji }])}
-            className={`rounded-full border px-2.5 py-1 transition active:scale-90 ${r.mine ? "border-sky-500 bg-sky-500/15" : "border-zinc-800"}`}>
-            {r.emoji} {r.count || ""}
-          </button>
-        ))}
-        <button onClick={() => setOpen(!open)}>💬 {post.comments.length}</button>
-        <button className="ml-auto" onClick={() =>
-          confirm(post.mine ? "Delete this post?" : "Report this post?") &&
-          action.mutate(post.mine ? ["delete", url] : ["post", `${url}/report`])}>
-          {post.mine ? "Delete" : "Report"}
+    <article className={`rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm transition hover:shadow-xl hover:shadow-zinc-900/5 ${removing.isPending ? "opacity-50" : ""}`}>
+      <div className="flex items-center gap-3">
+        <Avatar name={post.author.name} />
+        <div>
+          <UserName id={post.author.id} name={post.author.name} />
+          <p className="text-xs text-zinc-400">
+            {new Date(post.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+          </p>
+        </div>
+        <button className="ml-auto rounded-xl p-2 text-zinc-400 hover:bg-red-50 hover:text-red-600"
+          aria-label={post.mine ? "Delete post" : "Report post"}
+          disabled={removing.isPending}
+          onClick={() => confirm(post.mine ? "Delete this post?" : "Report this post?") &&
+            removing.mutate(post.mine ? ["delete", url] : ["post", `${url}/report`])}>
+          {removing.isPending ? <Spinner /> : post.mine ? <Trash2 size={16} /> : <Flag size={16} />}
         </button>
       </div>
+
+      <p className="my-4 whitespace-pre-wrap wrap-break-word text-sm leading-7 text-zinc-700">{post.text}</p>
+
+      <div className="flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-4 text-xs text-zinc-500">
+        {post.reactions.map((r) => (
+          <button key={r.emoji} aria-pressed={r.mine} disabled={reaction.isPending}
+            onClick={() => reaction.mutate(["put", `${url}/reactions`, { emoji: r.emoji }])}
+            className={`flex items-center gap-1 rounded-full border px-2.5 py-1.5 transition hover:-translate-y-0.5 active:scale-90 ${r.mine ? "border-blue-500 bg-blue-50 font-semibold text-blue-700" : "border-zinc-200 bg-white"}`}>
+            {reaction.isPending && (reaction.variables?.[2] as { emoji: string })?.emoji === r.emoji
+              ? <Spinner /> : r.emoji} {r.count || ""}
+          </button>
+        ))}
+        <button onClick={() => setOpen(!open)} aria-label="Comments"
+          className="ml-auto flex items-center gap-1.5 p-1 font-semibold hover:text-blue-600">
+          <MessageCircle size={16} /> {post.comments.length}
+        </button>
+      </div>
+
       {open && (
-        <div className="mt-4 space-y-3 border-t border-zinc-800 pt-4">
+        <div className="mt-4 space-y-3">
           {post.comments.filter((c) => !c.parentId).map((c) => (
             <div key={c.id} className="space-y-2">
               {comment(c)}
-              <div className="ml-5 space-y-2">{post.comments.filter((r) => r.parentId === c.id).map(comment)}</div>
+              <div className="ml-6 space-y-2">
+                {post.comments.filter((r) => r.parentId === c.id).map(comment)}
+              </div>
             </div>
           ))}
-          {replyTo && <button className="text-xs text-sky-400" onClick={() => setReplyTo(null)}>Replying to {replyTo.author.name} ✕</button>}
+          {replyTo && (
+            <button className="text-xs font-semibold text-blue-600" onClick={() => setReplyTo(null)}>
+              Replying to {replyTo.author.name} ✕
+            </button>
+          )}
           <div className="flex gap-2">
             <input value={text} maxLength={300} onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && send()}
               placeholder="Say something kind…"
-              className="min-w-0 flex-1 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100" />
-            <button onClick={send} className="text-sm font-semibold text-sky-400">Send</button>
+              className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100" />
+            <button onClick={send} disabled={commenting.isPending || !text.trim()} aria-label="Send"
+              className="rounded-xl bg-linear-to-b from-blue-400 via-blue-500 to-blue-600 px-3.5 text-white disabled:opacity-50">
+              {commenting.isPending ? <Spinner /> : <Send size={15} />}
+            </button>
           </div>
         </div>
       )}
@@ -99,15 +133,28 @@ const PostFeed = ({ params }: { params: Record<string, string> }) => {
   });
   const posts = feed.data?.pages.flatMap((p) => p.posts) ?? [];
 
+  if (feed.isPending) {
+    return (
+      <div className="space-y-4" aria-label="Loading posts">
+        {[1, 2, 3].map((i) => <div key={i} className="h-40 animate-pulse rounded-3xl bg-zinc-100" />)}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {posts.map((p) => <PostCard key={p.id} post={p} />)}
       {!posts.length && (
-        <p className="py-8 text-center text-sm text-zinc-500">
-          {feed.isPending ? "Loading…" : feed.isError ? "Couldn't load posts." : "No posts yet 🌱"}
+        <p className="rounded-3xl border border-dashed border-zinc-200 py-10 text-center text-sm text-zinc-500">
+          {feed.isError ? "Couldn't load posts." : "No posts yet. Be the first 🌱"}
         </p>
       )}
-      {feed.hasNextPage && <button onClick={() => feed.fetchNextPage()} className="w-full text-sm text-sky-400">Load more</button>}
+      {feed.hasNextPage && (
+        <button onClick={() => feed.fetchNextPage()} disabled={feed.isFetchingNextPage}
+          className="mx-auto flex items-center gap-2 text-sm font-semibold text-blue-600">
+          {feed.isFetchingNextPage && <Spinner />} Load more
+        </button>
+      )}
     </div>
   );
 };

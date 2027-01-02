@@ -2,6 +2,9 @@ import User from "../models/user.model.js";
 import Tracker from "../models/tracker.model.js";
 import DailyEntry from "../models/daily-entry.model.js";
 import DailyTask from "../models/daily-task.model.js";
+import { Post, Follow } from "../models/community.model.js";
+import { Memory } from "../models/memory.model.js";
+import { removeMemory } from "./memory.service.js";
 
 import { hashPassword, comparePassword } from "../utils/password.js";
 
@@ -145,6 +148,24 @@ export const deleteUserAccount = async (
   if (!user) {
     return false;
   }
+
+  const memories = await Memory.find({ user: userId }).select("_id");
+  for (const m of memories) await removeMemory(userId, String(m._id));
+
+  const commented = await Post.find({ "comments.author": userId }).select("comments");
+  const commentIds = commented.flatMap((p) =>
+    p.comments.filter((c) => String(c.author) === userId).map((c) => c._id),
+  );
+
+  await Post.deleteMany({ author: userId });
+  await Post.updateMany({}, {
+    $pull: {
+      reactions: { user: userId },
+      comments: { $or: [{ author: userId }, { parentId: { $in: commentIds } }] },
+      reports: userId,
+    },
+  });
+  await Follow.deleteMany({ $or: [{ follower: userId }, { following: userId }] });
 
   // Delete historical data before deleting the user.
   await Tracker.deleteMany({ userId });
