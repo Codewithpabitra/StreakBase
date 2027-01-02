@@ -5,6 +5,7 @@ import DailyTask from "../models/daily-task.model.js";
 import { Post, Follow } from "../models/community.model.js";
 import { Memory } from "../models/memory.model.js";
 import { removeMemory } from "./memory.service.js";
+import { removeAvatar } from "./avatar.service.js";
 
 import { hashPassword, comparePassword } from "../utils/password.js";
 
@@ -20,14 +21,21 @@ interface AuthUser {
   name: string;
   email: string;
   isEmailVerified: boolean;
+  avatarUrl?: string | null;
 }
+
+const toAuthUser = (user: InstanceType<typeof User>): AuthUser => ({
+  id: String(user._id),
+  name: user.name,
+  email: user.email,
+  isEmailVerified: user.isEmailVerified,
+  avatarUrl: user.avatarUrl,
+});
 
 export const registerUser = async (
   input: RegisterInput,
 ): Promise<AuthUser> => {
-  const existingUser = await User.findOne({
-    email: input.email,
-  });
+  const existingUser = await User.findOne({ email: input.email });
 
   if (existingUser) {
     throw new Error("An account with this email already exists");
@@ -41,20 +49,13 @@ export const registerUser = async (
     passwordHash,
   });
 
-  return {
-    id: user._id.toString(),
-    name: user.name,
-    email: user.email,
-    isEmailVerified: user.isEmailVerified,
-  };
+  return toAuthUser(user);
 };
 
-export const loginUser = async (
-  input: LoginInput,
-): Promise<AuthUser> => {
-  const user = await User.findOne({
-    email: input.email,
-  }).select("+passwordHash");
+export const loginUser = async (input: LoginInput): Promise<AuthUser> => {
+  const user = await User.findOne({ email: input.email }).select(
+    "+passwordHash",
+  );
 
   if (!user || !user.passwordHash) {
     throw new Error("Invalid email or password");
@@ -69,12 +70,7 @@ export const loginUser = async (
     throw new Error("Invalid email or password");
   }
 
-  return {
-    id: user._id.toString(),
-    name: user.name,
-    email: user.email,
-    isEmailVerified: user.isEmailVerified,
-  };
+  return toAuthUser(user);
 };
 
 export const authenticateGoogleUser = async (
@@ -92,14 +88,7 @@ export const authenticateGoogleUser = async (
 
   let user = await User.findOne({ googleId: profile.id });
 
-  if (user) {
-    return {
-      id: user._id.toString(),
-      name: user.name,
-      email: user.email,
-      isEmailVerified: user.isEmailVerified,
-    };
-  }
+  if (user) return toAuthUser(user);
 
   user = await User.findOne({ email }).select("+passwordHash");
 
@@ -113,12 +102,7 @@ export const authenticateGoogleUser = async (
 
     await user.save();
 
-    return {
-      id: user._id.toString(),
-      name: user.name,
-      email: user.email,
-      isEmailVerified: user.isEmailVerified,
-    };
+    return toAuthUser(user);
   }
 
   const name =
@@ -131,18 +115,11 @@ export const authenticateGoogleUser = async (
     isEmailVerified: true,
   });
 
-  return {
-    id: user._id.toString(),
-    name: user.name,
-    email: user.email,
-    isEmailVerified: user.isEmailVerified,
-  };
+  return toAuthUser(user);
 };
 
 // Permanently delete a user's account and associated data.
-export const deleteUserAccount = async (
-  userId: string,
-): Promise<boolean> => {
+export const deleteUserAccount = async (userId: string): Promise<boolean> => {
   const user = await User.findById(userId);
 
   if (!user) {
@@ -152,26 +129,38 @@ export const deleteUserAccount = async (
   const memories = await Memory.find({ user: userId }).select("_id");
   for (const m of memories) await removeMemory(userId, String(m._id));
 
-  const commented = await Post.find({ "comments.author": userId }).select("comments");
+  const commented = await Post.find({ "comments.author": userId }).select(
+    "comments",
+  );
   const commentIds = commented.flatMap((p) =>
-    p.comments.filter((c) => String(c.author) === userId).map((c) => c._id),
+    p.comments
+      .filter((c) => String(c.author) === userId)
+      .map((c) => c._id),
   );
 
   await Post.deleteMany({ author: userId });
-  await Post.updateMany({}, {
-    $pull: {
-      reactions: { user: userId },
-      comments: { $or: [{ author: userId }, { parentId: { $in: commentIds } }] },
-      reports: userId,
+  await Post.updateMany(
+    {},
+    {
+      $pull: {
+        reactions: { user: userId },
+        comments: {
+          $or: [{ author: userId }, { parentId: { $in: commentIds } }],
+        },
+        reports: userId,
+      },
     },
+  );
+  await Follow.deleteMany({
+    $or: [{ follower: userId }, { following: userId }],
   });
-  await Follow.deleteMany({ $or: [{ follower: userId }, { following: userId }] });
 
   // Delete historical data before deleting the user.
   await Tracker.deleteMany({ userId });
   await DailyEntry.deleteMany({ userId });
   await DailyTask.deleteMany({ userId });
 
+  if (user.avatarUrl) await removeAvatar(userId);
   await User.findByIdAndDelete(userId);
 
   return true;

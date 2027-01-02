@@ -26,13 +26,30 @@ const shades = [
 export const primary =
   "inline-flex items-center justify-center gap-2 rounded-xl bg-linear-to-b from-blue-400 via-blue-500 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50";
 
-export const Avatar = ({ name }: { name: string }) => (
-  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#f0f5ff] text-lg font-bold text-blue-600">
-    {name.charAt(0).toUpperCase()}
-  </span>
-);
+export const Avatar = ({
+  name,
+  src,
+  className = "h-11 w-11 text-lg",
+}: {
+  name: string;
+  src?: string | null;
+  className?: string;
+}) =>
+  src ? (
+    <img
+      src={src}
+      alt={name}
+      className={`${className} shrink-0 rounded-2xl object-cover`}
+    />
+  ) : (
+    <span
+      className={`${className} flex shrink-0 items-center justify-center rounded-2xl bg-[#f0f5ff] font-bold text-blue-600`}
+    >
+      {name.charAt(0).toUpperCase()}
+    </span>
+  );
 
-const UserName = ({ id, name }: { id: string; name: string }) => {
+const UserName = ({ id, name, avatarUrl }: { id: string; name: string; avatarUrl?: string | null }) => {
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const action = useAction();
@@ -64,7 +81,7 @@ const UserName = ({ id, name }: { id: string; name: string }) => {
         <span className="absolute left-0 top-full z-30 block w-60 pt-2">
           <span className="block rounded-3xl border border-zinc-200 bg-white p-4 shadow-xl shadow-zinc-900/10">
             <span className="flex items-center gap-3">
-              <Avatar name={name} />
+              <Avatar name={name} src={avatarUrl} />
               <span className="truncate font-bold text-zinc-900">{name}</span>
             </span>
 

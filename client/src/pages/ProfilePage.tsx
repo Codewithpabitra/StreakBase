@@ -2,12 +2,13 @@ import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, Flame, Loader2, Trophy } from "lucide-react";
 import PostFeed, { useAction } from "../components/PostFeed";
-import { primary } from "../components/UserName";
+import { Avatar, primary } from "../components/UserName";
 import { community } from "../services/community.service";
 
 type Profile = {
   id: string;
   name: string;
+  avatarUrl?: string | null;
   isMe: boolean;
   isFollowing: boolean;
   joinedAt: string;
@@ -78,8 +79,12 @@ const ProfilePage = () => {
             <section className="overflow-hidden rounded-3xl border border-zinc-200 shadow-xl shadow-zinc-900/5">
               <div className="h-24 bg-[url('/images/hero-window.jpeg')] bg-cover bg-center" />
               <div className="px-6 pb-6 text-center">
-                <div className="relative mx-auto -mt-10 flex h-20 w-20 items-center justify-center rounded-3xl border-4 border-white bg-linear-to-b from-blue-400 to-blue-600 text-3xl font-bold text-white">
-                  {p.name.charAt(0).toUpperCase()}
+                <div className="relative mx-auto -mt-10 w-fit rounded-3xl border-4 border-white bg-white">
+                  <Avatar
+                    name={p.name}
+                    src={p.avatarUrl}
+                    className="h-20 w-20 text-3xl"
+                  />
                 </div>
                 <h1 className="mt-3 wrap-break-word text-2xl font-bold tracking-tight">
                   {p.name}

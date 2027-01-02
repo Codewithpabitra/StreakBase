@@ -4,6 +4,7 @@ export interface User {
   name: string;
   email: string;
   isEmailVerified: boolean;
+  avatarUrl?: string | null;
 }
 
 export interface AuthResponse {

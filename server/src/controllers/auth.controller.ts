@@ -13,6 +13,7 @@ import {
   authenticateGoogleUser,
   deleteUserAccount,
 } from "../services/auth.service.js";
+import { saveAvatar, removeAvatar } from "../services/avatar.service.js";
 
 import { env } from "../config/env.js";
 import User from "../models/user.model.js";
@@ -262,6 +263,7 @@ export const getCurrentUser = async (
           name: user.name,
           email: user.email,
           isEmailVerified: user.isEmailVerified,
+          avatarUrl: user.avatarUrl || null,
         },
       },
     });
@@ -302,4 +304,18 @@ export const googleCallback = async (
 
     res.redirect(`${env.CLIENT_URL}/login?error=google_auth_failed`);
   }
+};
+
+export const updateAvatar = async (req: Request, res: Response): Promise<void> => {
+  if (!req.file) {
+    res.status(400).json({ message: "Choose a photo." });
+    return;
+  }
+  await saveAvatar(req.session.userId!, req.file.buffer);
+  await getCurrentUser(req, res);
+};
+
+export const deleteAvatar = async (req: Request, res: Response): Promise<void> => {
+  await removeAvatar(req.session.userId!);
+  await getCurrentUser(req, res);
 };

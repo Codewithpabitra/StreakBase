@@ -48,3 +48,19 @@ export const deleteAccountUser = async (
 
 export const getGoogleAuthUrl = (): string =>
   `${api.defaults.baseURL}/auth/google`;
+
+const appHeader = { "X-Requested-With": "StreakBase" };
+
+export const uploadAvatar = async (file: File) => {
+  const form = new FormData();
+  form.append("photo", file);
+  const { data } = await api.put<AuthResponse>("/auth/avatar", form, {
+    headers: { ...appHeader, "Content-Type": "multipart/form-data" },
+  });
+  return data.data.user;
+};
+
+export const deleteAvatar = async () => {
+  const { data } = await api.delete<AuthResponse>("/auth/avatar", { headers: appHeader });
+  return data.data.user;
+};

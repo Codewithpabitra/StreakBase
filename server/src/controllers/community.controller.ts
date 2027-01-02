@@ -16,7 +16,11 @@ const clean = (value: unknown, max: number) => {
 };
 
 const toPost = (p: any, userId: string) => {
-  const person = (u: any) => ({ id: String(u._id), name: u.name as string });
+  const person = (u: any) => ({
+  id: String(u._id),
+  name: u.name as string,
+  avatarUrl: (u.avatarUrl ?? null) as string | null,
+});
   return {
     id: String(p._id),
     text: p.text,
@@ -63,7 +67,7 @@ export const listPosts = async (req: Request, res: Response) => {
   const posts = await Post.find(filter)
     .sort({ createdAt: -1 })
     .limit(20)
-    .populate("author comments.author", "name") // name only
+    .populate("author comments.author", "name avatarUrl") // public fields only
     .lean();
   res.json({
     posts: posts.filter((p) => p.author).map((p) => toPost(p, me(req))),
@@ -126,7 +130,10 @@ export const report = async (req: Request, res: Response) => {
 export const getProfile = async (req: Request, res: Response) => {
   const id = req.params.id === "me" ? me(req) : String(req.params.id);
   if (!isValidObjectId(id)) throw fail(404, "Profile not found.");
-  const user = await User.findOne({ _id: id, communityJoinedAt: { $ne: null } }).select("name communityJoinedAt");
+
+  const user = await User.findOne({ _id: id, communityJoinedAt: { $ne: null } })
+  .select("name avatarUrl communityJoinedAt");
+
   if (!user) throw fail(404, "Profile not found.");
 
   const isMe = id === me(req);
@@ -146,6 +153,7 @@ export const getProfile = async (req: Request, res: Response) => {
   res.json({
     id, isMe, followers, following,
     name: user.name,
+    avatarUrl: user.avatarUrl ?? null,
     joinedAt: user.communityJoinedAt,
     isFollowing: !!followed,
     currentStreak: getCurrentStreak(new Set(dates), today),

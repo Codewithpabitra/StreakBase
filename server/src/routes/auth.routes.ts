@@ -1,5 +1,7 @@
 import { Router } from "express";
 import passport from "passport";
+import multer from "multer";
+import type { RequestHandler } from "express";
 
 import {
   register,
@@ -8,6 +10,8 @@ import {
   getCurrentUser,
   googleCallback,
   deleteAccount,
+  updateAvatar,
+  deleteAvatar
 } from "../controllers/auth.controller.js";
 
 import { env } from "../config/env.js";
@@ -40,5 +44,23 @@ router.get(
   }),
   googleCallback,
 );
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+}).single("photo");
+
+const uploadPhoto: RequestHandler = (req, res, next) =>
+  upload(req, res, (error) =>
+    error ? res.status(400).json({ message: "Photo must be under 5 MB." }) : next(),
+  );
+
+const appOnly: RequestHandler = (req, res, next) => {
+  if (req.get("X-Requested-With") === "StreakBase") next();
+  else res.sendStatus(403);
+};
+
+router.put("/avatar", requireAuth, appOnly, uploadPhoto, updateAvatar);
+router.delete("/avatar", requireAuth, appOnly, deleteAvatar);
 
 export default router;

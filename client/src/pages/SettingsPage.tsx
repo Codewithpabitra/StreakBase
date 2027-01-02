@@ -11,6 +11,7 @@ import {
   X,
   AlertTriangle,
 } from "lucide-react";
+import AvatarPicker from "../components/AvatarPicker";
 
 import { Link, useNavigate } from "react-router-dom";
 
@@ -36,8 +37,6 @@ const SettingsPage = () => {
   const [confirmationText, setConfirmationText] = useState("");
 
   const [deleteError, setDeleteError] = useState("");
-
-  const firstName = user?.name?.trim().split(" ")[0] || "User";
 
   const handleLogout = async () => {
     try {
@@ -137,9 +136,7 @@ const SettingsPage = () => {
 
             <div className="overflow-hidden rounded-xl border border-zinc-800 bg-[#111113]">
               <div className="flex items-center gap-4 border-b border-zinc-800 px-5 py-5">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-lg font-semibold text-sky-400">
-                  {firstName.charAt(0).toUpperCase()}
-                </div>
+                <AvatarPicker />
 
                 <div className="min-w-0">
                   <h3 className="truncate text-sm font-semibold text-zinc-100">

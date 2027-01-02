@@ -6,6 +6,7 @@ export interface IUser extends Document {
   passwordHash?: string;
   googleId?: string;
   isEmailVerified: boolean;
+  avatarUrl?: string | null;
   timezone: string;
   communityJoinedAt?: Date | null;
   createdAt: Date;
@@ -45,6 +46,8 @@ const userSchema = new Schema<IUser>(
       type: Boolean,
       default: false,
     },
+    
+    avatarUrl: { type: String, default: null },
 
     timezone: {
       type: String,

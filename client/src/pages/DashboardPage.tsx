@@ -7,6 +7,7 @@ import {
   ChartLine,
   Images,
   Users,
+  Camera,
 } from "lucide-react";
 
 import { Link } from "react-router-dom";
@@ -17,6 +18,7 @@ import { useTrackers } from "../hooks/use-trackers";
 import CreateTracker from "../components/CreateTracker";
 import TrackerCard from "../components/TrackerCard";
 import TrackerWorkspace from "../components/TrackerWorkspace";
+import { Avatar } from "../components/UserName";
 
 const DashboardPage = () => {
   const { user } = useAuth();
@@ -92,9 +94,21 @@ const DashboardPage = () => {
               <p className="text-xs text-zinc-500">Your workspace</p>
             </div>
 
-            <div className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-sm font-semibold text-sky-400">
-              {firstName.charAt(0).toUpperCase()}
-            </div>
+            <Link
+              to="/settings"
+              aria-label="Change profile photo"
+              title="Change profile photo"
+              className="relative shrink-0"
+            >
+              <Avatar
+                name={firstName}
+                src={user?.avatarUrl}
+                className="h-9 w-9 text-sm"
+              />
+              <span className="absolute -bottom-1 -right-1 rounded-full border-2 border-[#09090b] bg-sky-500 p-0.5 text-white">
+                <Camera size={10} />
+              </span>
+            </Link>
           </div>
         </div>
       </header>
