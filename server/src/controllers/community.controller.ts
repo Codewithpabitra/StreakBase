@@ -39,6 +39,7 @@ const toPost = (p: any, userId: string) => {
         text: c.text,
         author: person(c.author),
         mine: String(c.author._id) === userId,
+        canDelete: String(c.author._id) === userId || String(p.author._id) === userId,
       })),
   };
 };
@@ -116,9 +117,17 @@ export const addComment = async (req: Request, res: Response) => {
 
 export const deleteComment = async (req: Request, res: Response) => {
   const { id, commentId } = req.params;
-  const own = await Post.exists({ _id: id, comments: { $elemMatch: { _id: commentId, author: me(req) } } });
-  if (!own) throw fail(404, "Comment not found.");
-  await Post.updateOne({ _id: id }, { $pull: { comments: { $or: [{ _id: commentId }, { parentId: commentId }] } } });
+  const post = await Post.findById(id).select("author comments");
+  const comment = post?.comments.find((c) => String(c._id) === commentId);
+
+  const allowed =
+    comment && (String(comment.author) === me(req) || String(post!.author) === me(req));
+  if (!allowed) throw fail(404, "Comment not found.");
+
+  await Post.updateOne(
+    { _id: id },
+    { $pull: { comments: { $or: [{ _id: commentId }, { parentId: commentId }] } } },
+  );
   res.sendStatus(204);
 };
 

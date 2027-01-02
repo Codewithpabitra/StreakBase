@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Flag, Loader2, MessageCircle, Send, Trash2 } from "lucide-react";
 import { community } from "../services/community.service";
 import UserName, { Avatar } from "./UserName";
+import { Link } from "react-router-dom";
 
-type Person = { id: string; name: string };
-type Comment = { id: string; parentId: string | null; text: string; author: Person; mine: boolean };
+type Person = { id: string; name: string , avatarUrl?: string | null };
+type Comment = { id: string; parentId: string | null; text: string; author: Person; mine: boolean; canDelete: boolean };
 type Post = {
   id: string; text: string; createdAt: string; author: Person; mine: boolean;
   reactions: { emoji: string; count: number; mine: boolean }[];
@@ -33,28 +34,66 @@ const PostCard = ({ post }: { post: Post }) => {
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const url = `/posts/${post.id}`;
 
-  const send = () => {
-    if (!text.trim() || commenting.isPending) return;
-    commenting.mutate(["post", `${url}/comments`, { text, parentId: replyTo?.id }], {
-      onSuccess: () => { setText(""); setReplyTo(null); },
-    });
-  };
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const comment = (c: Comment) => (
-    <div key={c.id} className="rounded-2xl bg-[#fafafa] px-4 py-3">
-      <UserName id={c.author.id} name={c.author.name} />
-      <p className="wrap-break-word text-sm leading-6 text-zinc-700">{c.text}</p>
-      <div className="mt-1 flex gap-3 text-xs font-semibold text-zinc-400">
-        {!c.parentId && <button onClick={() => setReplyTo(c)} className="hover:text-blue-600">Reply</button>}
-        {c.mine && (
-          <button disabled={removing.isPending} className="hover:text-red-600"
-            onClick={() => confirm("Delete comment?") && removing.mutate(["delete", `${url}/comments/${c.id}`])}>
-            Delete
-          </button>
-        )}
-      </div>
-    </div>
+const startReply = (c: Comment) => {
+  setReplyTo(c);
+  setText(`@${c.author.name} `);
+  window.setTimeout(() => inputRef.current?.focus(), 0);
+};
+
+const cancelReply = () => {
+  setReplyTo(null);
+  setText("");
+};
+
+const send = () => {
+  if (!text.trim() || commenting.isPending) return;
+  // replies to replies stay in the same thread
+  const parentId = replyTo ? replyTo.parentId ?? replyTo.id : null;
+  commenting.mutate(["post", `${url}/comments`, { text, parentId }], {
+    onSuccess: cancelReply,
+  });
+};
+
+// Longest names first, so "@Ann Marie" isn't read as "@Ann"
+const people = [post.author, ...post.comments.map((c) => c.author)]
+  .sort((a, b) => b.name.length - a.name.length);
+
+const renderText = (value: string) => {
+  const person = people.find((p) => value.startsWith(`@${p.name} `));
+  if (!person) return value;
+  return (
+    <>
+      <Link to={`/community/u/${person.id}`} className="font-semibold text-blue-600">
+        @{person.name}
+      </Link>
+      {value.slice(person.name.length + 1)}
+    </>
   );
+};
+
+const comment = (c: Comment) => (
+  <div key={c.id} className="rounded-2xl bg-[#fafafa] px-4 py-3">
+    <UserName id={c.author.id} name={c.author.name} avatarUrl={c.author.avatarUrl} />
+    <p className="wrap-break-word text-sm leading-6 text-zinc-700">{renderText(c.text)}</p>
+    <div className="mt-1 flex gap-4 text-xs font-semibold text-zinc-400">
+      <button type="button" onClick={() => startReply(c)} className="hover:text-blue-600">
+        Reply
+      </button>
+      {c.canDelete && (
+        <button
+          type="button"
+          disabled={removing.isPending}
+          className="hover:text-red-600"
+          onClick={() => confirm("Delete comment?") && removing.mutate(["delete", `${url}/comments/${c.id}`])}
+        >
+          Delete
+        </button>
+      )}
+    </div>
+  </div>
+);
 
   return (
     <article className={`rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm transition hover:shadow-xl hover:shadow-zinc-900/5 ${removing.isPending ? "opacity-50" : ""}`}>
@@ -103,12 +142,13 @@ const PostCard = ({ post }: { post: Post }) => {
             </div>
           ))}
           {replyTo && (
-            <button className="text-xs font-semibold text-blue-600" onClick={() => setReplyTo(null)}>
+            <button className="text-xs font-semibold text-blue-600" onClick={cancelReply}>
               Replying to {replyTo.author.name} ✕
             </button>
           )}
           <div className="flex gap-2">
             <input value={text} maxLength={300} onChange={(e) => setText(e.target.value)}
+            ref={inputRef}
               onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && send()}
               placeholder="Say something kind…"
               className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100" />
