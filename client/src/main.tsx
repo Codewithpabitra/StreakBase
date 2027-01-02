@@ -10,6 +10,8 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ToastProvider } from "./context/ToastContext";
 import { queryClient } from "./lib/query-client";
 import "./index.css";
+import NetworkStatus from "./components/NetworkStatus";
+import CookieConsent from "./components/CookieConsent";
 
 registerSW({ immediate: true });
 
@@ -20,6 +22,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <ToastProvider>
           <BrowserRouter>
             <App />
+            <NetworkStatus />
+            <CookieConsent />
           </BrowserRouter>
         </ToastProvider>
       </QueryClientProvider>

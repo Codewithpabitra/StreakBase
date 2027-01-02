@@ -4,14 +4,24 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { community } from "../services/community.service";
 import { useAction } from "./PostFeed";
+import { Bone } from "./Skeleton";
 
 type Preview = {
-  isMe: boolean; isFollowing: boolean;
-  followers: number; currentStreak: number; activeDays: number;
+  isMe: boolean;
+  isFollowing: boolean;
+  followers: number;
+  currentStreak: number;
+  activeDays: number;
   graph: { date: string; count: number }[];
 };
 
-const shades = ["bg-zinc-200/70", "bg-emerald-200", "bg-emerald-300", "bg-emerald-400", "bg-emerald-600"];
+const shades = [
+  "bg-zinc-200/70",
+  "bg-emerald-200",
+  "bg-emerald-300",
+  "bg-emerald-400",
+  "bg-emerald-600",
+];
 
 export const primary =
   "inline-flex items-center justify-center gap-2 rounded-xl bg-linear-to-b from-blue-400 via-blue-500 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50";
@@ -26,7 +36,7 @@ const UserName = ({ id, name }: { id: string; name: string }) => {
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const action = useAction();
-  const { data } = useQuery({
+  const { data, isError } = useQuery({
     queryKey: ["community", "user", id],
     queryFn: () => community<Preview>("get", `/users/${id}`),
     enabled: open,
@@ -38,10 +48,15 @@ const UserName = ({ id, name }: { id: string; name: string }) => {
   };
 
   return (
-    <span className="relative inline-block"
+    <span
+      className="relative inline-block"
       onPointerEnter={(e) => e.pointerType === "mouse" && show(true)}
-      onPointerLeave={() => show(false)}>
-      <Link to={`/community/u/${id}`} className="text-sm font-bold tracking-tight text-blue-600 hover:underline">
+      onPointerLeave={() => show(false)}
+    >
+      <Link
+        to={`/community/u/${id}`}
+        className="text-sm font-bold tracking-tight text-blue-600 hover:underline"
+      >
         {name}
       </Link>
 
@@ -54,7 +69,32 @@ const UserName = ({ id, name }: { id: string; name: string }) => {
             </span>
 
             {!data ? (
-              <Loader2 className="mx-auto mt-3 animate-spin text-blue-600" size={20} />
+              isError ? (
+                <span className="mt-3 block text-center text-xs text-zinc-500">
+                  Couldn't load this profile.
+                </span>
+              ) : (
+                <span
+                  className="block"
+                  role="status"
+                  aria-label="Loading profile"
+                >
+                  <span className="mt-3 flex justify-between">
+                    <Bone className="h-3 w-16" />
+                    <Bone className="h-3 w-16" />
+                    <Bone className="h-3 w-8" />
+                  </span>
+                  <span className="mt-3 block rounded-2xl bg-zinc-50 p-2.5">
+                    <span className="mx-auto grid w-max grid-flow-col grid-rows-7 gap-1">
+                      {Array.from({ length: 84 }, (_, i) => (
+                        <Bone key={i} className="h-3 w-3 rounded-sm" />
+                      ))}
+                    </span>
+                    <Bone className="mx-auto mt-2 h-3 w-20" />
+                  </span>
+                  <Bone className="mt-3 h-10 w-full" />
+                </span>
+              )
             ) : (
               <>
                 <span className="mt-3 flex justify-between text-xs text-zinc-500">
@@ -79,9 +119,23 @@ const UserName = ({ id, name }: { id: string; name: string }) => {
                 </span>
 
                 {!data.isMe && (
-                  <button disabled={action.isPending} className={`${primary} mt-3 w-full`}
-                    onClick={() => action.mutate([data.isFollowing ? "delete" : "put", `/users/${id}/follow`])}>
-                    {action.isPending ? <Loader2 className="animate-spin" size={18} /> : data.isFollowing ? "Unfollow" : "Follow"}
+                  <button
+                    disabled={action.isPending}
+                    className={`${primary} mt-3 w-full`}
+                    onClick={() =>
+                      action.mutate([
+                        data.isFollowing ? "delete" : "put",
+                        `/users/${id}/follow`,
+                      ])
+                    }
+                  >
+                    {action.isPending ? (
+                      <Loader2 className="animate-spin" size={18} />
+                    ) : data.isFollowing ? (
+                      "Unfollow"
+                    ) : (
+                      "Follow"
+                    )}
                   </button>
                 )}
               </>
